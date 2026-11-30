@@ -1,3 +1,4 @@
+
 (function () {
   const FC = (window.FC = window.FC || {});
   const { request, ApiError } = FC.api;
@@ -27,8 +28,6 @@
 
     return dados;
   }
-
-  // Clientes
 
   function normalizarCliente(c) {
     const telefones = (
@@ -165,8 +164,6 @@
     cacheVendas = null;
   }
 
-  // Consulta de vendas
-
   function obterVendas() {
     if (
       !cacheVendas ||
@@ -194,8 +191,6 @@
 
     return cacheVendas.p;
   }
-
-  // Parcelas
 
   function normalizarParcelaApi(p) {
     const saldo =
@@ -249,8 +244,6 @@
         total_parcelas: quantidade[p.id_venda] || 1,
       }));
   }
-
-  // Saldo e limite de crédito
 
   async function obterResumo(cliente) {
     validarCliente(cliente);
@@ -349,8 +342,6 @@
     return valor;
   }
 
-  // Histórico de alterações de limite pela auditoria
-
   async function listarAlteracoesLimite(cliente) {
     validarCliente(cliente);
 
@@ -379,8 +370,6 @@
       }));
   }
 
-  // Histórico do cliente
-
   async function obterHistorico(cliente) {
     validarCliente(cliente);
 
@@ -406,7 +395,8 @@
   async function registrarPagamento(
     cliente,
     parcela,
-    valor
+    valor,
+    forma
   ) {
     validarCliente(cliente);
 
@@ -455,6 +445,7 @@
       body: {
         id_parcela: parcela.id_parcela,
         valor_recebido: valor,
+        forma_pagamento: forma,
       },
     });
 
@@ -526,7 +517,8 @@
         const resposta = await registrarPagamento(
           cliente,
           parcela,
-          parte
+          parte,
+          forma
         );
 
         feitos.push({
@@ -536,7 +528,6 @@
         });
 
         restante = arredondar(restante - parte);
-
       } catch (e) {
         e.concluidos = feitos;
         throw e;
@@ -651,8 +642,6 @@
     return [];
   }
 
-  // Vencimentos
-
   function somarMeses(iso, n) {
     const [a, m, d] = iso.split("-").map(Number);
 
@@ -674,6 +663,8 @@
     )}`;
   }
 
+  // Vendas
+
   const MOTIVOS_VENDA = {
     credito_bloqueado:
       "O crédito deste cliente está bloqueado.",
@@ -684,8 +675,6 @@
     limite_credito_excedido:
       "O valor da venda excede o limite disponível do cliente.",
   };
-
-  // Registro de vendas
 
   async function registrarVenda(cliente, venda) {
     validarCliente(cliente);
@@ -765,7 +754,6 @@
           itens,
         },
       });
-
     } catch (e) {
       cacheVendas = null;
 

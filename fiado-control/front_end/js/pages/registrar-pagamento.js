@@ -60,10 +60,6 @@
   FC.ui.initSidebar();
   masks.mascaraMoeda(el.valor);
 
-  // ------------------------------------------------------------
-  // CÁLCULOS
-  // ------------------------------------------------------------
-
   const chave = (p) => String(p.id_parcela);
 
   const totalAberto = () =>
@@ -103,10 +99,6 @@
 
     return "";
   }
-
-  // ------------------------------------------------------------
-  // RENDERIZAÇÃO
-  // ------------------------------------------------------------
 
   function rotuloSituacao(p) {
     if (
@@ -173,7 +165,6 @@
 
             <td class="cell-center">
               <label class="check-line check-all">
-
                 <input
                   type="checkbox"
                   ${marcada ? "checked" : ""}
@@ -181,9 +172,7 @@
                   aria-label="Selecionar parcela ${num}/${tot}
                     da venda ${escapeHtml(p.id_venda)}"
                 >
-
                 <span class="mark"></span>
-
               </label>
             </td>
 
@@ -370,10 +359,6 @@
     );
   }
 
-  // ------------------------------------------------------------
-  // CONSULTA DAS PARCELAS
-  // ------------------------------------------------------------
-
   async function carregarParcelas(cliente) {
     state.cliente = cliente;
     state.parcelas = [];
@@ -426,17 +411,13 @@
       mostrarEstado({
         icone: ICONE_ERRO,
         erro: true,
-
-        titulo:
-          "Não foi possível carregar as parcelas",
-
+        titulo: "Não foi possível carregar as parcelas",
         texto:
           e.mensagem ||
           "Ocorreu um erro inesperado.",
 
         acao: {
           rotulo: "Tentar novamente",
-
           executar: () =>
             carregarParcelas(cliente),
         },
@@ -446,10 +427,6 @@
     sincronizarValor();
     renderTudo();
   }
-
-  // ------------------------------------------------------------
-  // BUSCA DE CLIENTES
-  // ------------------------------------------------------------
 
   const busca = FC.clienteBusca.criar({
     input: el.busca,
@@ -471,9 +448,7 @@
 
       mostrarEstado({
         icone: ICONE_BUSCA,
-
         titulo: "Selecione um cliente",
-
         texto:
           "Pesquise pelo nome, CPF ou telefone para ver as parcelas em aberto.",
       });
@@ -482,10 +457,6 @@
       renderTudo();
     },
   });
-
-  // ------------------------------------------------------------
-  // EVENTOS
-  // ------------------------------------------------------------
 
   el.corpo.addEventListener("change", (e) => {
     if (e.target.type !== "checkbox") return;
@@ -544,9 +515,7 @@
 
     mostrarEstado({
       icone: ICONE_BUSCA,
-
       titulo: "Selecione um cliente",
-
       texto:
         "Pesquise pelo nome, CPF ou telefone para ver as parcelas em aberto.",
     });
@@ -556,10 +525,6 @@
 
     el.busca.focus();
   });
-
-  // ------------------------------------------------------------
-  // LIMPAR CONCLUSÃO
-  // ------------------------------------------------------------
 
   function limparConclusao() {
     el.titulo.textContent =
@@ -586,10 +551,6 @@
 
     if (recibo) recibo.remove();
   }
-
-  // ------------------------------------------------------------
-  // REGISTRO DO PAGAMENTO
-  // ------------------------------------------------------------
 
   async function enviar(evento) {
     evento.preventDefault();
@@ -655,7 +616,6 @@
 
       el.confirmar.classList.remove("is-loading");
 
-      // Separa a conclusão da interface do registro financeiro.
       try {
         await concluir(
           resultado,
@@ -724,135 +684,22 @@
 
   el.form.addEventListener("submit", enviar);
 
-  // ------------------------------------------------------------
-  // COMPROVANTE DE PAGAMENTO
-  // Recupera os produtos pela API Django.
-  // ------------------------------------------------------------
+  function gerarReferencias(pagamentos) {
+    return pagamentos.map((p) => {
+      const id = p.resposta?.id_pagamento;
 
-  async function guardarComprovante(
-    cliente,
-    resultado,
-    valor,
-    forma
-  ) {
-    const abertas = state.parcelas;
-    const vendas = [];
-
-    // Percorre os pagamentos realizados.
-    for (const p of resultado.pagamentos) {
-      const id = p.parcela.id_venda;
-
-      // Evita duplicar uma mesma venda no comprovante.
-      if (
-        vendas.some(
-          (v) =>
-            String(v.idVenda) === String(id)
-        )
-      ) {
-        continue;
-      }
-
-      const total =
-        p.parcela.total_parcelas ||
-        p.parcela.numero;
-
-      const restantes = abertas.filter(
-        (a) =>
-          String(a.id_venda) === String(id)
-      ).length;
-
-      // NOVO: consulta os itens pela API.
-      const extra =
-        await FC.clientes.itensDaVenda(id);
-
-      // Verifica se a venda foi encontrada.
-      if (!extra) {
-        throw new Error(
-          `Venda #${id} não encontrada na consulta dos itens.`
-        );
-      }
-
-      vendas.push({
-        idVenda: id,
-
-        total_parcelas: total,
-
-        restantes,
-
-        pagas: Math.max(
-          0,
-          total - restantes
-        ),
-
-        itens: extra.itens || [],
-
-        valor_total: extra.valor_total || 0,
-
-        data: extra.data || "",
+      const ref = FC.comprovantes.salvar({
+        id: `pag-${id ?? ""}`,
+        tipo: "pagamento",
       });
-    }
 
-    const ultima =
-      resultado.pagamentos[
-        resultado.pagamentos.length - 1
-      ]?.resposta || {};
-
-    return FC.comprovantes.salvar({
-      id: `pag-${Date.now()}`,
-
-      tipo: "pagamento",
-
-      numero:
-        ultima.id_pagamento ??
-        Date.now() % 1000000,
-
-      cliente: {
-        id: cliente.id,
-        nome: cliente.nome,
-        cpf: cliente.cpf,
-        telefone: cliente.telefone,
-      },
-
-      forma: FORMAS[forma],
-
-      valorTotal: valor,
-
-      linhas: resultado.pagamentos.map((p) => ({
-        idVenda: p.parcela.id_venda,
-
-        numero: p.parcela.numero,
-
-        total:
-          p.parcela.total_parcelas ||
-          p.parcela.numero,
-
-        vencimento:
-          p.parcela.data_vencimento,
-
+      return {
+        ...ref,
+        numero: id,
         valor: p.valor,
-
-        quitada:
-          (p.resposta.status_parcela || "") ===
-          "pago",
-
-        saldoParcela:
-          Number(p.resposta.saldo_parcela) || 0,
-      })),
-
-      vendas,
-
-      saldoRestante: arredondar(
-        abertas.reduce(
-          (s, a) => s + a.devido,
-          0
-        )
-      ),
+      };
     });
   }
-
-  // ------------------------------------------------------------
-  // CONCLUSÃO DO PAGAMENTO
-  // ------------------------------------------------------------
 
   async function concluir(
     resultado,
@@ -896,7 +743,6 @@
       })
       .join("");
 
-    // Atualiza as parcelas após o pagamento.
     await carregarParcelas(cliente);
 
     state.concluido = true;
@@ -953,65 +799,67 @@
       el.alerta
     );
 
-    // NOVO: aguarda a recuperação dos produtos
-    // diretamente pela API Django.
-
     try {
-      const ref = await guardarComprovante(
-        cliente,
-        resultado,
-        valor,
-        forma
+      const refs = gerarReferencias(
+        resultado.pagamentos
       );
 
-      const verComp =
-        document.createElement("button");
+      for (const ref of refs) {
+        const verComp =
+          document.createElement("button");
 
-      verComp.type = "button";
+        verComp.type = "button";
 
-      verComp.className =
-        "btn btn-primary btn-sm btn-block";
+        verComp.className =
+          "btn btn-primary btn-sm btn-block";
 
-      verComp.textContent =
-        "Ver / imprimir comprovante";
+        verComp.textContent =
+          refs.length === 1
+            ? "Ver / imprimir comprovante"
+            : `Comprovante #${ref.numero} — ${moeda(ref.valor)}`;
 
-      verComp.addEventListener(
-        "click",
-        () => {
-          FC.comprovantes.abrir(ref.url);
-        }
-      );
+        verComp.addEventListener(
+          "click",
+          () => FC.comprovantes.abrir(ref.url)
+        );
 
-      recibo.insertBefore(
-        verComp,
-        $("btn-outra-baixa")
-      );
+        recibo.insertBefore(
+          verComp,
+          $("btn-outra-baixa")
+        );
+      }
 
       el.subtitulo.textContent =
-        "O comprovante foi gerado e a baixa foi registrada com sucesso.";
+        refs.length === 1
+          ? "A baixa foi registrada e o comprovante está disponível para consulta."
+          : "A baixa foi registrada. Cada recebimento possui seu próprio comprovante.";
 
-      FC.comprovantes.perguntarImpressao({
-        titulo: "Imprimir comprovante?",
+      if (refs.length === 1) {
+        FC.comprovantes.perguntarImpressao({
+          titulo: "Imprimir comprovante?",
 
-        mensagem:
-          `O pagamento de ${moeda(valor)} de ` +
-          `${cliente.nome} foi registrado. ` +
-          "Deseja imprimir o comprovante da baixa?",
+          mensagem:
+            `O pagamento de ${moeda(valor)} de ${cliente.nome} foi registrado. ` +
+            "Deseja imprimir o comprovante da baixa?",
 
-        url: ref.url,
-      });
+          url: refs[0].url,
+
+        }).catch((erro) =>
+          console.error(
+            "Erro ao solicitar impressão:",
+            erro
+          )
+        );
+      }
 
     } catch (erro) {
-      // Uma falha no comprovante não significa
-      // que o pagamento deixou de ser registrado.
-
       console.error(
         "Erro ao gerar comprovante:",
         erro
       );
 
       el.alerta.textContent =
-        "O pagamento foi registrado, mas não foi possível gerar o comprovante.";
+        "O pagamento foi registrado, mas não foi possível gerar todos os comprovantes. Consulte o histórico antes de realizar outra baixa.";
 
       el.alerta.hidden = false;
     }
@@ -1033,10 +881,6 @@
     );
   }
 
-  // ------------------------------------------------------------
-  // INICIALIZAÇÃO
-  // ------------------------------------------------------------
-
   renderTudo();
 
   busca
@@ -1055,7 +899,5 @@
           busca.selecionar(c);
         });
     })
-    .catch(() => {
-      
-    });
+    .catch(() => {});
 })();

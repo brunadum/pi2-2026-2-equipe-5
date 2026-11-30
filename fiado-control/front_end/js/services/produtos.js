@@ -1,43 +1,22 @@
+
 // Catálogo de produtos (namespace global FC.produtos).
 //
 // Produtos armazenados exclusivamente no backend.
 // GET  /produtos
 // POST /produtos
 // PUT  /produtos/{id}
-//
-// O armazenamento local é utilizado somente para
-// a preferência de ordenação dos produtos mais usados.
 
 (function () {
   const FC = (window.FC = window.FC || {});
   const { normalizar, arredondar } = FC.format;
 
-  const CHAVE_USOS = "fiadoControl.produtos.usos.v1";
-
   let cache = [];
   let carregando = null;
 
-  // Preferência local de utilização dos produtos.
-  function usos() {
-    try {
-      return JSON.parse(
-        localStorage.getItem(CHAVE_USOS)
-      ) || {};
-    } catch {
-      return {};
-    }
-  }
-
-  // Lista os produtos mais utilizados primeiro.
+  // Lista os produtos em ordem alfabética.
   function listar() {
-    const u = usos();
-
-    const n = (p) => u[normalizar(p.nome)] || 0;
-
     return cache.slice().sort(
-      (a, b) =>
-        n(b) - n(a) ||
-        a.nome.localeCompare(b.nome, "pt-BR")
+      (a, b) => a.nome.localeCompare(b.nome, "pt-BR")
     );
   }
 
@@ -159,21 +138,10 @@
     }
   }
 
-  // Registra somente a preferência de uso no navegador.
-  function registrarUso(nome) {
-    const u = usos();
-    const k = normalizar(nome);
-
-    u[k] = (u[k] || 0) + 1;
-
-    try {
-      localStorage.setItem(
-        CHAVE_USOS,
-        JSON.stringify(u)
-      );
-    } catch {
-      // Preferência indisponível.
-    }
+  // Mantida temporariamente para compatibilidade
+  // com os demais arquivos da interface.
+  function registrarUso() {
+    // Nenhuma informação é armazenada no navegador.
   }
 
   FC.produtos = {

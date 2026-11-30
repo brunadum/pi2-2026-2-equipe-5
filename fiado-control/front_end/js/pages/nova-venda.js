@@ -1,6 +1,15 @@
+
 (function () {
   const FC = window.FC;
-  const { moeda, arredondar, cpf: formatarCpf, dataBR, hojeISO, escapeHtml } = FC.format;
+  const {
+    moeda,
+    arredondar,
+    cpf: formatarCpf,
+    dataBR,
+    hojeISO,
+    escapeHtml
+  } = FC.format;
+
   const masks = FC.masks;
   const $ = (id) => document.getElementById(id);
 
@@ -59,8 +68,6 @@
   let consultaCliente = 0;
 
   FC.ui.initSidebar();
-
-  // Cálculos da venda
 
   const somaItens = () =>
     arredondar(
@@ -141,7 +148,9 @@
     if (total > r.limite_disponivel + 0.001) {
       return {
         codigo: "limite_credito_excedido",
-        texto: `O total da venda (${moeda(total)}) excede o limite disponível do cliente (${moeda(r.limite_disponivel)}).`,
+        texto:
+          `O total da venda (${moeda(total)}) excede ` +
+          `o limite disponível do cliente (${moeda(r.limite_disponivel)}).`,
       };
     }
 
@@ -178,8 +187,6 @@
 
     return "";
   }
-
-  // Renderização
 
   function renderItens() {
     el.itensVazio.hidden = state.itens.length > 0;
@@ -233,7 +240,6 @@
 
           <td class="cell-right col-acoes" data-edicao>
             <div class="row-actions">
-
               <button
                 class="icon-btn"
                 type="button"
@@ -258,7 +264,6 @@
                   <path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>
                 </svg>
               </button>
-
             </div>
           </td>
         </tr>
@@ -357,17 +362,14 @@
     const c = state.cliente;
     const r = state.resumo;
 
-    el.infoCpf.textContent = c
-      ? formatarCpf(c.cpf)
-      : "—";
+    el.infoCpf.textContent =
+      c ? formatarCpf(c.cpf) : "—";
 
-    el.infoLimite.textContent = r
-      ? moeda(r.limite_credito)
-      : "—";
+    el.infoLimite.textContent =
+      r ? moeda(r.limite_credito) : "—";
 
-    el.infoDisp.textContent = r
-      ? moeda(r.limite_disponivel)
-      : "—";
+    el.infoDisp.textContent =
+      r ? moeda(r.limite_disponivel) : "—";
 
     el.infoDisp.classList.toggle(
       "is-ok",
@@ -423,11 +425,11 @@
 
     const eVenc = erroVencimento();
 
-    el.vencErro.textContent = state.tocouVenc
-      ? eVenc
-      : "";
+    el.vencErro.textContent =
+      state.tocouVenc ? eVenc : "";
 
-    el.vencErro.hidden = !(state.tocouVenc && eVenc);
+    el.vencErro.hidden =
+      !(state.tocouVenc && eVenc);
 
     el.vencimento.closest(".form-field").classList.toggle(
       "has-error",
@@ -452,9 +454,8 @@
     el.registrar.classList.toggle("btn-success", !b);
     el.registrar.classList.toggle("btn-danger", !!b);
 
-    el.requisito.textContent = falta.length
-      ? falta[0] + "."
-      : "";
+    el.requisito.textContent =
+      falta.length ? falta[0] + "." : "";
 
     el.requisito.hidden = !falta.length;
 
@@ -491,8 +492,6 @@
     return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
   }
 
-  // Seleção de clientes
-
   async function selecionarCliente(cliente) {
     if (state.enviando) return;
 
@@ -506,7 +505,8 @@
     atualizarFormulario();
 
     try {
-      const resumo = await FC.clientes.obterResumo(cliente);
+      const resumo =
+        await FC.clientes.obterResumo(cliente);
 
       if (consulta !== consultaCliente) return;
 
@@ -516,7 +516,6 @@
 
       el.aviso.hidden = !aviso;
       el.avisoTexto.textContent = aviso;
-
     } catch (e) {
       if (consulta !== consultaCliente) return;
 
@@ -578,8 +577,6 @@
     }
   });
 
-  // Produtos
-
   FC.produtos.carregar().catch((e) => {
     console.error("Erro ao carregar catálogo de produtos:", e);
 
@@ -597,7 +594,6 @@
 
       if (indice != null) {
         state.itens[indice] = item;
-
       } else {
         const igual = state.itens.find(
           (i) =>
@@ -610,7 +606,6 @@
             9999,
             igual.qtd + item.qtd
           );
-
         } else {
           state.itens.push(item);
         }
@@ -654,10 +649,8 @@
       );
 
       atualizarTudo();
-
     } else if (botao.dataset.acao === "editar") {
       FC.produtoModal.abrir(it, i);
-
     } else if (botao.dataset.acao === "remover") {
       state.itens.splice(i, 1);
 
@@ -695,8 +688,6 @@
 
     atualizarTudo();
   });
-
-  // Condições de pagamento
 
   el.form.querySelectorAll('input[name="tipo"]').forEach((r) => {
     r.addEventListener("change", () => {
@@ -795,8 +786,6 @@
     });
   });
 
-  // Registro da venda
-
   function pad(n, tam = 6) {
     return String(n).padStart(tam, "0");
   }
@@ -876,7 +865,6 @@
 
       <div class="cartao-resultado ok">
         <div class="cartao-topo">
-
           <span class="cartao-icone" aria-hidden="true">
             <svg viewBox="0 0 24 24">
               <path d="m5 12.5 4.5 4.5L19 7.5"/>
@@ -885,13 +873,11 @@
 
           <div>
             <strong>Venda registrada com sucesso</strong>
-
             <small>
               Nº ${pad(venda.numero)} •
               ${dataBR(hojeISO())} • ${hora}
             </small>
           </div>
-
         </div>
 
         <dl>
@@ -937,7 +923,6 @@
       </ol>
 
       <div class="acoes-form">
-
         <a
           class="btn btn-outline"
           href="cliente-detalhes.html?id=${encodeURIComponent(state.cliente.id)}"
@@ -952,7 +937,6 @@
         >
           Nova venda
         </button>
-
       </div>
     `;
 
@@ -980,7 +964,6 @@
       <h2>Resultado da venda</h2>
 
       <div class="cartao-resultado erro">
-
         <div class="cartao-topo">
 
           <span class="cartao-icone" aria-hidden="true">
@@ -1000,7 +983,6 @@
               }
             </small>
           </div>
-
         </div>
 
         <p class="motivo">
@@ -1018,11 +1000,9 @@
             <dd class="vermelho">${moeda(dados.total)}</dd>
           </div>
         </dl>
-
       </div>
 
       <div class="acoes-form">
-
         <button
           class="btn btn-outline"
           id="btn-editar"
@@ -1038,7 +1018,6 @@
         >
           Nova venda
         </button>
-
       </div>
     `;
 
@@ -1117,44 +1096,10 @@
     el.busca.focus();
   }
 
-  // Comprovante
-
   function oferecerComprovante(venda, dados) {
-    const { subtotal, desconto, total } = totais();
-
-    const cli = state.cliente;
-    const n = numeroDeParcelas();
-
     const ref = FC.comprovantes.salvar({
       id: `venda-${venda.id_venda}`,
       tipo: "venda",
-      numero: venda.numero,
-
-      cliente: {
-        id: cli.id,
-        nome: cli.nome,
-        cpf: cli.cpf,
-        telefone: cli.telefone,
-      },
-
-      itens: state.itens.map((i) => ({
-        nome: i.nome,
-        qtd: i.qtd,
-        preco: i.preco,
-      })),
-
-      subtotal,
-      desconto,
-      total,
-
-      tipoVenda: dados.tipo,
-      nParcelas: n,
-
-      parcelas: (venda.parcelas || []).map((p) => ({
-        numero: p.numero,
-        valor: p.valor_parcela,
-        vencimento: p.data_vencimento,
-      })),
     });
 
     if (!ref?.url) {
@@ -1175,10 +1120,17 @@
 
     FC.comprovantes.perguntarImpressao({
       titulo: "Imprimir comprovante?",
-
-      mensagem: `A venda Nº ${pad(venda.numero)} de ${dados.cliente} foi registrada. Deseja imprimir o comprovante da compra?`,
-
+      mensagem:
+        `A venda Nº ${pad(venda.numero)} de ${dados.cliente} ` +
+        "foi registrada. Deseja imprimir o comprovante da compra?",
       url: ref.url,
+    }).catch((erro) => {
+      console.error("Erro ao solicitar impressão:", erro);
+
+      FC.ui.toast(
+        "Não foi possível solicitar a impressão.",
+        "erro"
+      );
     });
   }
 
@@ -1228,7 +1180,6 @@
         cliente,
         corpoVenda
       );
-
     } catch (e) {
       state.enviando = false;
 
@@ -1242,7 +1193,6 @@
 
       if (motivos.includes(e.codigo)) {
         mostrarRejeicao(e, dados);
-
       } else {
         travarEdicao(false);
 
@@ -1265,7 +1215,6 @@
 
     try {
       mostrarSucesso(venda, dados);
-
     } catch (e) {
       console.error("Erro ao apresentar venda registrada:", e);
 
@@ -1281,7 +1230,6 @@
 
     try {
       oferecerComprovante(venda, dados);
-
     } catch (e) {
       console.error("Erro ao gerar comprovante:", e);
 
@@ -1321,8 +1269,6 @@
     }
   });
 
-  // Inicialização
-
   el.vencimento.min = dataMinima();
   el.vencimento.value = vencimentoPadrao();
 
@@ -1355,5 +1301,4 @@
 
       el.buscaErro.hidden = false;
     });
-
 })();
