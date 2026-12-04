@@ -174,6 +174,87 @@ A exclusão definitiva de registros deve considerar os vínculos existentes com 
 - Utilizar dados fictícios durante os testes.
 - Preservar o histórico das operações.
 
+## Inicialização automática de usuários e perfis
+
+O projeto possui um comando personalizado do Django
+responsável pela geração de dados sintéticos para demonstração.
+
+Arquivo de referência:
+
+`fiado-control/back_end/core/management/commands/seed.py`
+
+O comando é executado automaticamente durante a
+inicialização do backend pelo Docker Compose.
+
+Também pode ser executado manualmente em um ambiente
+de demonstração:
+
+```bash
+docker compose exec backend python manage.py seed
+```
+
+### Compatibilidade dos perfis
+
+| Perfil preferencial | Perfil alternativo |
+|---|---|
+| GERENTE | ADMIN |
+| FUNCIONARIO | COMUM |
+
+O comando procura os perfis existentes antes de criar
+novos registros.
+
+### Usuários de demonstração
+
+| E-mail | Perfil |
+|---|---|
+| gerente@fiadocontrol.local | Gerente ou administrador |
+| funcionario@fiadocontrol.local | Funcionário ou usuário comum |
+
+As senhas são armazenadas utilizando a função
+make_password do Django.
+
+Os usuários existentes são identificados pelo e-mail.
+A execução do seed não redefine automaticamente
+as senhas desses usuários.
+
+### Dados de demonstração
+
+O comando é responsável pela inicialização de:
+
+- Perfis de acesso.
+- Usuários de demonstração.
+- Configurações iniciais.
+- 20 produtos sintéticos.
+- 30 clientes sintéticos.
+- 48 vendas sintéticas.
+- Itens de vendas.
+- Parcelas e recebimentos.
+- Registros de auditoria de crédito.
+
+### Prevenção de duplicidade
+
+O comando verifica a existência de perfis, usuários
+e produtos antes de inserir novos registros.
+
+A geração em massa dos clientes e das vendas é
+interrompida quando existem clientes com o prefixo
+de CPF sintético utilizado pelo seed.
+
+Essa verificação reduz a criação de registros duplicados,
+mas não representa uma validação completa da integridade
+dos dados existentes.
+
+### Cuidados em produção
+
+O seed foi desenvolvido para ambientes de demonstração.
+
+Não deve ser executado em bancos de produção.
+
+Antes da implantação em produção, deve-se revisar
+o comando de inicialização do Docker Compose para
+impedir a criação automática de usuários com senhas
+predefinidas e dados de demonstração.
+
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
