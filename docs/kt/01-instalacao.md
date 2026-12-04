@@ -277,6 +277,16 @@ Sua utilização deve ser restrita a ambientes descartáveis de teste, após a c
 - Não remover volumes de produção.
 - Restringir o acesso às credenciais do sistema.
 
+ ## Variável adicional do Dockerfile
+
+| Variável | Valor padrão | Finalidade |
+|---|---|---|
+| PORT | 8000 | Define a porta do servidor Django quando executado pelo comando padrão do Dockerfile. |
+
+Essa variável não consta no arquivo .env.example.
+
+Ao utilizar o Docker Compose, o comando de inicialização do Dockerfile é substituído e a porta interna do backend permanece definida como 8000.
+
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
