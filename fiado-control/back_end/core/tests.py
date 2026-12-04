@@ -184,6 +184,7 @@ class RotasBase(TransactionTestCase):
             cursor.execute(import_module('core.migrations.0005_catalogo_descontos').SCHEMA_SQL)
             cursor.execute(import_module('core.migrations.0006_configuracoes_tela').SCHEMA_SQL)
             cursor.execute(import_module('core.migrations.0010_excecao_venda').SCHEMA_SQL)
+            cursor.execute(import_module('core.migrations.0011_endereco_cliente_venda_item').SCHEMA_SQL)
 
             cursor.execute("""
                 SELECT setval('usuario_id_usuario_seq', COALESCE((SELECT MAX(id_usuario) FROM usuario), 1));

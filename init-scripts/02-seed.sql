@@ -5,16 +5,23 @@ ON CONFLICT (nome) DO NOTHING;
 
 
 INSERT INTO usuario (id_usuario, nome, email, senha_hash, id_perfil, ativo) VALUES 
-(1, 'Carlos Funcionario', 'funcionario@loja.com', 'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=', (SELECT id FROM perfil WHERE nome = 'FUNCIONARIO'), true),
-(2, 'Maria Gerente', 'gerente@loja.com', 'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=', (SELECT id FROM perfil WHERE nome = 'GERENTE'), true),
-(3, 'Ana Vendedora', 'ana@loja.com', 'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=', (SELECT id FROM perfil WHERE nome = 'FUNCIONARIO'), true)
+(1, 'Carlos Funcionario', 'funcionario@loja.com',
+'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=',
+(SELECT id FROM perfil WHERE nome = 'COMUM'), true),
+
+(2, 'Maria Gerente', 'gerente@loja.com',
+'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=',
+(SELECT id FROM perfil WHERE nome = 'ADMIN'), true),
+
+(3, 'Ana Vendedora', 'ana@loja.com',
+'pbkdf2_sha256$1500000$g7CJuOtxprblRMdsCYMvu1$ZHFdjzoNaH1EOnGduqHUnQjEgPr0nuRjAstazaTXbBw=',
+(SELECT id FROM perfil WHERE nome = 'COMUM'), true)
+
 ON CONFLICT (id_usuario) DO UPDATE SET 
 senha_hash = EXCLUDED.senha_hash, 
 id_perfil = EXCLUDED.id_perfil;
 
 SELECT setval('usuario_id_usuario_seq', (SELECT MAX(id_usuario) FROM usuario));
-
-
 
 INSERT INTO cliente (nome, cpf, limite_credito) VALUES 
 ('João Silva', '111.111.111-11', 1500.00),          

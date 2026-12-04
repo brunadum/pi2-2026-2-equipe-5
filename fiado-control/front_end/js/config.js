@@ -4,7 +4,7 @@ const isLocal =
 
 window.FC_CONFIG = {
   API_BASE_URL: isLocal
-    ? `http://${location.hostname || "localhost"}:8001/api`
+    ? "/api"
     : "https://fiado-control-api.onrender.com/api",
 
   ENDERECO: { cidade: "Crateús", uf: "CE" },
