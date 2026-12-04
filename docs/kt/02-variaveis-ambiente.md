@@ -174,6 +174,22 @@ Para realizar essa alteração, consulte o documento de senhas e chaves.
 - Não compartilhar senhas e chaves em logs ou evidências.
 - Realizar backups antes de alterações críticas.
 
+## 12. Variável adicional do Dockerfile
+
+| Variável | Valor padrão | Finalidade |
+|---|---|---|
+| PORT | 8000 | Define a porta do servidor Django quando utilizado o comando padrão do Dockerfile do backend. |
+
+Essa variável não está presente no arquivo `.env.example`.
+
+Ao utilizar o Docker Compose, o comando padrão do
+Dockerfile é substituído pelo comando definido no
+`docker-compose.yml`, mantendo a porta interna do
+backend em 8000.
+
+Para alterar a porta externa do backend no ambiente
+Docker Compose, utilize a variável BACKEND_PORT.  
+
 ## Arquivo de referência
 
 - [Modelo de variáveis de ambiente](../../fiado-control/.env.example)
