@@ -207,6 +207,21 @@ def _cliente_nao_encontrado():
         404,
     )
 
+def _validar_endereco(endereco):
+    """Devolve ((logradouro_bairro, numero), None) ou ((None, None), resposta de erro)."""
+    if not isinstance(endereco, dict):
+        return (None, None), _erro("campo_invalido", "Endereço deve ser um objeto", 400)
+    if "logradouro_bairro" not in endereco or "numero" not in endereco:
+        return (None, None), _erro("campo_obrigatorio", "Informe o logradouro, bairro e número", 400)
+    logradouro_bairro = endereco["logradouro_bairro"]
+    numero = endereco["numero"]
+    if not isinstance(logradouro_bairro, str) or len(logradouro_bairro.strip()) > 255:
+        return (None, None), _erro("campo_invalido", "Logradouro e bairro inválidos", 400)
+    if not isinstance(numero, str) or len(numero.strip()) > 20:
+        return (None, None), _erro("campo_invalido", "Número do endereço inválido", 400)
+    return (logradouro_bairro.strip(), numero.strip()), None
+
+
 def _cadastrar_cliente(request):
     from .configuracoes import politicas
     opcoes = politicas()
@@ -232,16 +247,37 @@ def _cadastrar_cliente(request):
     if not telefones or any(t is None for t in telefones):
         return _erro('telefone_invalido', 'Informe telefone fixo ou celular com DDD e DDI 55 opcional', 400)
     telefones = list(dict.fromkeys(telefones))
+    endereco = (None, None)
+    if dados.get('endereco') is not None:
+        endereco, erro = _validar_endereco(dados['endereco'])
+        if erro is not None:
+            return erro
     with transaction.atomic(), connection.cursor() as cursor:
         # Serializa apenas cadastros com o mesmo CPF, incluindo o seed formatado.
         cursor.execute('SELECT pg_advisory_xact_lock(%s)', [int(cpf)])
-        cursor.execute("SELECT 1 FROM cliente WHERE REGEXP_REPLACE(cpf, '[^0-9]', '', 'g') = %s", [cpf])
-        if cursor.fetchone():
+        cursor.execute("SELECT id_cliente, ativo FROM cliente WHERE REGEXP_REPLACE(cpf, '[^0-9]', '', 'g') = %s "
+                       'FOR UPDATE', [cpf])
+        existente = cursor.fetchone()
+        if existente and existente[1]:
             return _erro('cpf_duplicado', 'CPF já cadastrado para outro cliente', 409)
+        if existente:
+            # A exclusão é lógica: o mesmo CPF reativa o cadastro e preserva o histórico,
+            # o limite e o bloqueio definidos pelo gerente. Nome, telefones e endereço
+            # passam a ser os informados agora.
+            id_cliente = existente[0]
+            cursor.execute('UPDATE cliente SET nome = %s, ativo = TRUE, '
+                           'logradouro_bairro = COALESCE(%s, logradouro_bairro), numero = COALESCE(%s, numero) '
+                           'WHERE id_cliente = %s', [nome.strip(), *endereco, id_cliente])
+            cursor.execute('DELETE FROM cliente_telefone WHERE id_cliente = %s', [id_cliente])
+            for telefone in telefones:
+                cursor.execute('INSERT INTO cliente_telefone (id_cliente, numero) VALUES (%s, %s)', [id_cliente, telefone])
+            return _json({**_buscar_cliente(id_cliente), 'reativado': True})
         # O seed contém CPFs ilustrativos: duplicidade existente tem precedência.
         if not cpf_valido(cpf):
             return _erro('cpf_invalido', 'CPF inválido: confira os dígitos verificadores', 422)
-        cursor.execute('INSERT INTO cliente (nome, cpf, limite_credito, ativo) VALUES (%s, %s, %s, TRUE) RETURNING id_cliente', [nome.strip(), cpf, opcoes['limite_padrao_cliente']])
+        cursor.execute('INSERT INTO cliente (nome, cpf, limite_credito, ativo, logradouro_bairro, numero) '
+                       'VALUES (%s, %s, %s, TRUE, %s, %s) RETURNING id_cliente',
+                       [nome.strip(), cpf, opcoes['limite_padrao_cliente'], *endereco])
         id_cliente = cursor.fetchone()[0]
         for telefone in telefones:
             cursor.execute('INSERT INTO cliente_telefone (id_cliente, numero) VALUES (%s, %s)', [id_cliente, telefone])
@@ -311,53 +347,12 @@ def cliente_detalhe(request, id_cliente):
         nome = dados["nome"]
         telefones = dados["telefone"]
 
-        # Recebe os dados do endereço.
+        # Recebe e valida os dados do endereço.
         endereco = dados.get("endereco")
-
-        # Validação do endereço.
         if endereco is not None:
-            if not isinstance(endereco, dict):
-                return _erro(
-                    "campo_invalido",
-                    "Endereço deve ser um objeto",
-                    400,
-                )
-
-            if (
-                "logradouro_bairro" not in endereco
-                or "numero" not in endereco
-            ):
-                return _erro(
-                    "campo_obrigatorio",
-                    "Informe o logradouro, bairro e número",
-                    400,
-                )
-
-            logradouro_bairro = endereco["logradouro_bairro"]
-            numero = endereco["numero"]
-
-            if (
-                not isinstance(logradouro_bairro, str)
-                or len(logradouro_bairro.strip()) > 255
-            ):
-                return _erro(
-                    "campo_invalido",
-                    "Logradouro e bairro inválidos",
-                    400,
-                )
-
-            if (
-                not isinstance(numero, str)
-                or len(numero.strip()) > 20
-            ):
-                return _erro(
-                    "campo_invalido",
-                    "Número do endereço inválido",
-                    400,
-                )
-
-            logradouro_bairro = logradouro_bairro.strip()
-            numero = numero.strip()
+            (logradouro_bairro, numero), erro = _validar_endereco(endereco)
+            if erro is not None:
+                return erro
 
         # Validação do nome.
         if not isinstance(nome, str) or not 1 <= len(nome.strip()) <= 100:
