@@ -175,6 +175,106 @@ Excluir uma credencial de um arquivo não garante sua remoção do histórico do
 - [ ] Permissões preservadas.
 - [ ] Logs sem exposição de informações sensíveis.
 
+## Procedimentos de alteração de credenciais pela API
+
+### Alteração da senha de um usuário
+
+Endpoint:
+
+PUT /api/usuarios/{id_usuario}
+
+Exemplo de corpo JSON:
+
+```json
+{
+    "senha": "SUBSTITUIR_POR_NOVA_SENHA_SEGURA"
+}
+```
+
+A senha deve conter no mínimo 6 caracteres.
+
+O backend utiliza a função make_password do Django
+para gerar o hash da nova senha.
+
+Caso o campo senha não seja informado ou esteja
+vazio, a senha existente será preservada.
+
+A operação exige autorização administrativa.
+
+### Gerenciamento do código do gerente
+
+Arquivo responsável:
+
+`fiado-control/back_end/core/codigo_gerente.py`
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| GET | /api/configuracoes/codigo-gerente | Verificar se existe um código definido |
+| PUT | /api/configuracoes/codigo-gerente | Definir ou alterar o código |
+| POST | /api/autorizacoes/gerente | Validar o código e emitir uma autorização temporária |
+
+### Primeira definição do código
+
+Utilizar o método PUT com o campo codigo_novo.
+
+O código deve ser uma sequência de exatamente
+6 dígitos, enviada como texto no JSON.
+
+A primeira definição não exige um código anterior.
+
+### Alteração do código existente
+
+Utilizar o método PUT com os campos:
+
+- codigo_atual: código atualmente configurado.
+- codigo_novo: novo código de 6 dígitos.
+
+A alteração exige autorização administrativa.
+
+O código anterior deve ser validado antes que
+o novo código seja armazenado.
+
+### Mecanismos de proteção
+
+- O código é armazenado como hash.
+- Cinco tentativas incorretas provocam bloqueio.
+- O bloqueio possui duração de 60 segundos.
+- Uma validação correta limpa o contador de falhas.
+- O código e seu hash não são registrados na auditoria.
+- A autorização emitida possui duração limitada.
+
+### Operações que utilizam autorização do gerente
+
+- Cadastro de usuários.
+- Cancelamento de vendas por funcionários.
+- Estorno de pagamentos por funcionários.
+- Alteração de limites de crédito por funcionários.
+
+### Códigos de resposta
+
+| Código HTTP | Significado |
+|---|---|
+| 200 | Operação realizada com sucesso |
+| 400 | Dados ou formato inválidos |
+| 405 | Método não permitido |
+| 409 | Código do gerente ainda não definido |
+| 422 | Código incorreto ou código atual obrigatório |
+| 429 | Bloqueio temporário por excesso de tentativas |
+
+### Credenciais de demonstração
+
+O comando seed possui usuários com senhas
+predefinidas para demonstração.
+
+Essas credenciais não devem ser utilizadas
+em produção.
+
+A alteração das senhas deve ser realizada pelos
+mecanismos autorizados do sistema.
+
+A execução repetida do seed não redefine
+automaticamente a senha dos usuários existentes.
+
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
