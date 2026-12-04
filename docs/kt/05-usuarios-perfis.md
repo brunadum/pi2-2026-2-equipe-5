@@ -255,6 +255,115 @@ o comando de inicialização do Docker Compose para
 impedir a criação automática de usuários com senhas
 predefinidas e dados de demonstração.
 
+## Gerenciamento de usuários pela API
+
+O gerenciamento de usuários está implementado no arquivo:
+
+`fiado-control/back_end/core/usuarios.py`
+
+### Endpoints disponíveis
+
+| Método | Endpoint | Finalidade |
+|---|---|---|
+| GET | /api/usuarios | Listar usuários |
+| POST | /api/usuarios | Cadastrar usuário |
+| GET | /api/usuarios/{id_usuario} | Consultar usuário |
+| PUT | /api/usuarios/{id_usuario} | Atualizar usuário |
+
+As operações administrativas são protegidas pelo
+controle de acesso do backend.
+
+O cadastro também admite o mecanismo de autorização
+do gerente.
+
+### Cadastro de usuário
+
+Exemplo de corpo JSON para uma requisição POST:
+
+```json
+{
+    "nome": "Usuario de Teste",
+    "email": "teste@example.com",
+    "senha": "SUBSTITUIR_POR_SENHA_SEGURA",
+    "perfil": "COMUM",
+    "ativo": true
+}
+```
+
+Os dados apresentados são fictícios.
+
+### Regras de validação
+
+- O nome deve conter entre 2 e 100 caracteres.
+- O e-mail deve possuir formato válido e ser único.
+- A senha deve conter no mínimo 6 caracteres.
+- O perfil deve ser ADMIN ou COMUM.
+- O campo ativo deve possuir valor booleano.
+- O perfil padrão é COMUM.
+- O estado inicial padrão é ativo.
+
+### Compatibilidade de perfis
+
+| Valor recebido | Perfil normalizado |
+|---|---|
+| ADMIN | ADMIN |
+| GERENTE | ADMIN |
+| COMUM | COMUM |
+| FUNCIONARIO | COMUM |
+
+O backend procura os registros ADMIN e COMUM na
+tabela perfil durante o cadastro e a edição.
+
+Não existe uma rota específica para cadastrar
+novos tipos de perfis na implementação analisada.
+
+A criação de perfis adicionais exige alterações
+nas regras de autorização e na estrutura de dados
+quando necessário.
+
+### Desativação e reativação
+
+A desativação de um usuário pode ser realizada
+por meio de uma requisição PUT:
+
+```json
+{
+    "ativo": false
+}
+```
+
+Para reativar:
+
+```json
+{
+    "ativo": true
+}
+```
+
+O sistema impede que o administrador desative
+a própria conta ou remova seu próprio perfil ADMIN.
+
+### Auditoria e segurança
+
+As operações de criação e edição de usuários
+são registradas na auditoria do sistema.
+
+As senhas são protegidas pela função make_password
+do Django e não são retornadas nas consultas de usuários.
+
+### Códigos de resposta
+
+| Código HTTP | Significado |
+|---|---|
+| 200 | Consulta ou atualização bem-sucedida |
+| 201 | Usuário criado |
+| 400 | Dados inválidos ou perfil inexistente |
+| 404 | Usuário não encontrado |
+| 405 | Método não permitido |
+| 409 | E-mail duplicado |
+| 422 | Tentativa de autobloqueio |
+
+
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
