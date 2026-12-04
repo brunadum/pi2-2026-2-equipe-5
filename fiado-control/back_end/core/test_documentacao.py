@@ -28,9 +28,29 @@ class DocumentacaoTests(SimpleTestCase):
                 if metodo in ('post', 'put', 'patch'):
                     self.assertIn('requestBody', operacao)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 48)
+        self.assertEqual(len(ids), 50)
         self.assertNotIn('/auth/login', schema['paths'])
         self.assertIn('/excecoes', schema['paths'])
+
+    def test_toda_rota_da_api_esta_documentada(self):
+        from .urls import urlpatterns
+        schema = self.client.get('/api/openapi.json').json()
+        normalizar = lambda caminho: re.sub(r'\{[^}]+\}', '{}', caminho.rstrip('/'))
+        documentadas = {normalizar(caminho) for caminho in schema['paths']}
+        # A própria documentação não se descreve; relatórios estão documentados por tipo.
+        ignoradas = {'/docs', '/openapi.json'}
+        faltando = set()
+        for rota in urlpatterns:
+            caminho = normalizar('/' + re.sub(r'<str:\w+>', '{}', str(rota.pattern)))
+            if caminho in ignoradas:
+                continue
+            if caminho.startswith('/relatorios/{}'):
+                sufixo = caminho.removeprefix('/relatorios/{}')
+                if not any(re.fullmatch(r'/relatorios/\w+' + re.escape(sufixo), d) for d in documentadas):
+                    faltando.add(caminho)
+            elif caminho not in documentadas:
+                faltando.add(caminho)
+        self.assertEqual(faltando, set())
 
     def test_swagger_aponta_schema_local_sem_envio_a_validador_externo(self):
         resposta = self.client.get('/api/docs/')

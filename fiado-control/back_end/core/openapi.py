@@ -518,9 +518,64 @@ for decisao, titulo, efeito in (
                   'Cada solicitação é decidida uma vez. Decisão e auditoria (excecao_aprovada/excecao_negada) são atômicas.')}
     PATHS[f'/excecoes/{{id_excecao}}/{decisao}']['put']['requestBody']['required'] = False
 
+# Itens da venda e endereço do cliente (#106).
+ITEM_VENDA = objeto({'id_item': ID, 'nome_produto': TEXTO, 'quantidade': ID,
+                     'preco_unitario': VALOR, 'subtotal': VALOR})
+SCHEMAS['ItemVendaEntrada'] = objeto({
+    'nome_produto': {'type': 'string', 'minLength': 1, 'maxLength': 150},
+    'quantidade': ID, 'preco_unitario': POSITIVO})
+SCHEMAS['VendaEntrada']['properties']['itens'] = {
+    **lista(ref('ItemVendaEntrada')),
+    'description': 'Opcional. Quando informado, a soma de quantidade × preco_unitario deve ser igual a valor_total.'}
+SCHEMAS['VendaCriada']['properties']['itens'] = lista(ITEM_VENDA)
+SCHEMAS['Venda']['properties']['itens'] = lista(ITEM_VENDA)
+PATHS['/vendas']['post']['responses']['400']['description'] += ' ou valor_total_invalido (soma dos itens)'
+SCHEMAS['ClienteAtualizacao']['properties']['endereco'] = {**ENDERECO, 'description': 'Opcional.'}
+
+# Comprovantes de venda e de pagamento (RF01/RF05), consumidos pelas telas de comprovante.
+CLIENTE_COMPROVANTE = objeto({'id': ID, 'nome': TEXTO, 'cpf': TEXTO, 'telefone': lista(TEXTO)})
+ITEM_COMPROVANTE = objeto({'nome': TEXTO, 'qtd': ID, 'preco': VALOR, 'subtotal': VALOR})
+SCHEMAS.update({
+    'ComprovanteVenda': objeto({
+        'id': {'type': 'string', 'example': 'venda-12'}, 'tipo': {'type': 'string', 'enum': ['venda']},
+        'numero': ID, 'emitidoEm': MOMENTO, 'operador': TEXTO, 'status': {'type': 'string', 'enum': ['aprovada']},
+        'cliente': CLIENTE_COMPROVANTE, 'itens': lista(ITEM_COMPROVANTE),
+        'subtotal': VALOR, 'desconto': VALOR, 'total': VALOR,
+        'tipoVenda': {'type': 'string', 'enum': ['Fiado', 'A prazo']}, 'nParcelas': ID,
+        'parcelas': lista(objeto({'id_pagamento': ID, 'numero': ID, 'valor': VALOR, 'vencimento': DATA,
+                                  'status': STATUS_PARCELA}))}),
+    'ComprovantePagamento': objeto({
+        'id': {'type': 'string', 'example': 'pag-7'}, 'tipo': {'type': 'string', 'enum': ['pagamento']},
+        'numero': ID, 'emitidoEm': DATA, 'operador': {'type': 'string', 'nullable': True},
+        'cliente': CLIENTE_COMPROVANTE,
+        'forma': {'type': 'string', 'description': 'Rótulo da forma de pagamento (Dinheiro, PIX, ...).'},
+        'valorTotal': VALOR, 'juros': VALOR, 'multa': VALOR, 'principal': VALOR,
+        'linhas': lista(objeto({'idPagamento': ID, 'idParcela': ID, 'idVenda': ID,
+                                'numero': {'type': 'integer', 'nullable': True}, 'total': ID,
+                                'vencimento': DATA, 'valor': VALOR, 'juros': VALOR, 'multa': VALOR,
+                                'quitada': BOOLEANO, 'saldoParcela': VALOR})),
+        'vendas': lista(objeto({'idVenda': ID, 'data': MOMENTO, 'valor_total': VALOR, 'itens': lista(ITEM_COMPROVANTE),
+                                'total_parcelas': ID, 'pagas': {'type': 'integer', 'minimum': 0},
+                                'restantes': {'type': 'integer', 'minimum': 0}})),
+        'saldoRestante': VALOR, 'saldoReferencia': {'type': 'string', 'enum': ['atual']}}),
+})
+ERROS_COMPROVANTE = [(400, 'campo_invalido'), *AUTENTICADA_BASE, (403, 'acesso_negado'),
+                     (409, 'venda_nao_aprovada')]
+PATHS['/vendas/{id_venda}/comprovante'] = {'get': operacao(
+    'comprovanteVenda', 'Emitir comprovante de venda', 'RF01', ref('ComprovanteVenda'), autenticada=True,
+    parametros=[{'name': 'id_venda', 'in': 'path', 'required': True, 'schema': ID}],
+    erros=[*ERROS_COMPROVANTE, (404, 'venda_nao_encontrada')],
+    descricao='Gerente ou funcionário ativos. Só vendas aprovadas. Desconto = soma dos itens − total.')}
+PATHS['/pagamentos/{id_pagamento}/comprovante'] = {'get': operacao(
+    'comprovantePagamento', 'Emitir comprovante de pagamento', 'RF05', ref('ComprovantePagamento'), autenticada=True,
+    parametros=[{'name': 'id_pagamento', 'in': 'path', 'required': True, 'schema': ID,
+                 'description': 'Identificador do recebimento (id_pagamento de POST /pagamentos), não da parcela.'}],
+    erros=[*ERROS_COMPROVANTE, (404, 'pagamento_nao_encontrado (inexistente ou estornado) ou parcela_nao_encontrada')],
+    descricao='Gerente ou funcionário ativos. Saldo restante do cliente calculado no momento da consulta.')}
+
 SCHEMA = {
     'openapi': '3.0.3',
-    'info': {'title': 'Fiado Control — API', 'version': '0.8.0',
+    'info': {'title': 'Fiado Control — API', 'version': '1.0.0',
              'description': 'Somente operações implementadas. Login JWT em /login/. '
              'Crédito e dashboard exigem Bearer válido e verificam as permissões no banco. '
              'As demais operações ainda aguardam a proteção global por perfil.'},
