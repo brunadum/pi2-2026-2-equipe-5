@@ -21,18 +21,27 @@ O sistema busca substituir os registros manuais de vendas a prazo, proporcionand
 
 ## Tecnologias utilizadas
 
-| Tecnologia | Versão | Finalidade |
+| Tecnologia | Versão ou imagem | Finalidade |
 |---|---|---|
 | HTML | HTML5 | Estrutura das páginas |
 | CSS | CSS3 | Estilização da interface |
-| JavaScript | ECMAScript | Interatividade e integração com a API |
-| Python | 3.14 | Desenvolvimento do backend |
+| JavaScript | Não fixada | Interatividade e integração com a API |
+| Python | 3.14-slim | Desenvolvimento do backend |
 | Django | 6.1.1 | API e regras de negócio |
 | PostgreSQL | 15 | Banco de dados |
-| Nginx | Alpine | Servidor web e proxy reverso |
-| Docker | Compatível com Compose V2 ou superior | Containerização |
-| Docker Compose | V2 ou superior | Orquestração dos serviços |
+| Nginx | nginx:alpine | Servidor web e proxy reverso |
+| psycopg2-binary | 2.9.13 | Conexão com o PostgreSQL |
+| django-cors-headers | Não fixada | Configuração de CORS |
+| PyJWT | 2.10.1 | Manipulação de tokens JWT |
+| Docker | — | Containerização dos serviços |
+| Docker Compose | 2.24.0 ou superior | Orquestração dos containers |
 | Git e GitHub | — | Controle de versão e colaboração |
+
+As versões das dependências do backend estão definidas
+no arquivo requirements.txt.
+
+As imagens utilizadas pelos serviços estão definidas
+nos Dockerfiles e no docker-compose.yml.
 
 ## Estrutura do repositório
 
