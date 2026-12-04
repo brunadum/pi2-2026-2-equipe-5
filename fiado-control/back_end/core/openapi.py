@@ -463,6 +463,18 @@ PATHS['/auditoria'] = {'get': operacao(
                 parametro('data_fim', DATA), parametro('limite', {'type': 'integer', 'minimum': 1, 'maximum': 500, 'default': 200})],
     descricao='Somente gerente. Reúne auditoria financeira e de crédito, do mais recente ao mais antigo.')}
 
+ENDERECO = objeto({'logradouro_bairro': {'type': 'string', 'maxLength': 255},
+                   'numero': {'type': 'string', 'maxLength': 20}})
+SCHEMAS['Cliente']['properties']['endereco'] = ENDERECO
+SCHEMAS['ClienteEntrada']['properties']['endereco'] = {**ENDERECO, 'description': 'Opcional.'}
+SCHEMAS['ClienteReativado'] = {'allOf': [ref('Cliente'), objeto({'reativado': {'type': 'boolean', 'enum': [True]}})]}
+PATHS['/clientes']['post']['responses']['200'] = resposta(
+    ref('ClienteReativado'), 'CPF de cliente excluído: o mesmo cadastro é reativado')
+PATHS['/clientes']['post']['description'] += (
+    ' Se o CPF pertence a um cliente excluído (ativo = false), o cadastro é reativado com 200 e '
+    'reativado = true: mantém id, histórico, limite e bloqueio; nome, telefones e endereço passam a '
+    'ser os enviados. CPF de cliente ativo continua 409 cpf_duplicado.')
+
 STATUS_EXCECAO = {'type': 'string', 'enum': ['pendente', 'aprovada', 'negada']}
 MOMENTO = {'type': 'string', 'format': 'date-time'}
 SCHEMAS['VendaRejeitada']['properties']['excecao'] = objeto(
