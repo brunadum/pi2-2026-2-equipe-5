@@ -541,6 +541,7 @@ CAMPOS_OBRIGATORIOS_VENDA = (
     "data_primeiro_vencimento",
 )
 MODALIDADES = ("fiado", "a_prazo")
+MOTIVOS_EXCECAO = ("limite_credito_excedido", "parcelas_em_atraso")
 
 
 def _somar_meses(data, meses):
@@ -690,11 +691,19 @@ def _registrar_venda(request):
                     RETURNING id_venda
                 """, [cliente["id_cliente"], id_usuario, valor_total, dados["modalidade"], motivo])
                 id_venda = cursor.fetchone()[0]
+                resposta = {"id_venda": id_venda, "status": "rejeitada", "motivo": motivo}
 
-                return _json(
-                    {"id_venda": id_venda, "status": "rejeitada", "motivo": motivo},
-                    status=422,
-                )
+                # RF07: limite excedido e parcela em atraso abrem uma solicitação de
+                # exceção para o gerente; crédito bloqueado não admite exceção.
+                if motivo in MOTIVOS_EXCECAO:
+                    cursor.execute("""
+                        INSERT INTO excecao_venda (id_venda, quantidade_parcelas, data_primeiro_vencimento)
+                        VALUES (%s, %s, %s)
+                        RETURNING id_excecao
+                    """, [id_venda, quantidade, primeiro_vencimento])
+                    resposta["excecao"] = {"id_excecao": cursor.fetchone()[0], "status": "pendente"}
+
+                return _json(resposta, status=422)
 
             cursor.execute("""
                 INSERT INTO venda (id_cliente, id_usuario, data_venda, valor_total, modalidade, status)
