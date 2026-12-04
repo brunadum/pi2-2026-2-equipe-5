@@ -2,197 +2,185 @@
 
 ## Objetivo
 
-Apresentar as configurações utilizadas pelo Fiado Control, explicando a finalidade das variáveis de ambiente e orientando sua utilização nos ambientes de desenvolvimento, testes e produção.
+Documentar todas as variáveis de ambiente utilizadas na configuração do Fiado Control, facilitando a instalação, operação e manutenção do sistema.
 
-## 1. O que são variáveis de ambiente?
+## 1. Arquivos de configuração
 
-Variáveis de ambiente permitem configurar o comportamento da aplicação sem modificar diretamente o código-fonte.
+- `.env.example`: modelo de configuração disponibilizado no repositório.
+- `.env`: arquivo contendo as configurações utilizadas durante a execução.
+- `docker-compose.yml`: arquivo responsável pela configuração e orquestração dos containers.
 
-São utilizadas para definir configurações como:
+Esses arquivos estão localizados no diretório `fiado-control/`.
 
-- Conexão com o banco de dados.
-- Portas dos serviços.
-- Endereços permitidos.
-- Identificação do ambiente Docker.
-- Senhas e chaves de segurança.
+## 2. Configuração do Django
 
-## 2. Arquivos de configuração
+| Variável | Valor de exemplo | Finalidade |
+|---|---|---|
+| SECRET_KEY | Chave de exemplo | Chave secreta utilizada pelos mecanismos de segurança e assinatura do Django. |
+| DEBUG | True | Habilita informações detalhadas de depuração durante o desenvolvimento. |
+| ALLOWED_HOSTS | localhost,127.0.0.1,backend,web | Define os hosts autorizados a acessar a aplicação Django. |
 
-Os arquivos de configuração estão localizados na pasta `fiado-control/`.
+### Recomendações
+
+- Substituir SECRET_KEY por uma chave segura e exclusiva.
+- Utilizar DEBUG=False em produção.
+- Configurar ALLOWED_HOSTS com os endereços autorizados no ambiente de implantação.
+
+## 3. Configuração do banco de dados
+
+| Variável | Valor de exemplo | Finalidade |
+|---|---|---|
+| DB_ENGINE | django.db.backends.postgresql | Define o mecanismo de banco de dados utilizado pelo Django. |
+| DB_NAME | fiadocontrol | Define o nome do banco de dados. |
+| DB_USER | admin | Define o usuário utilizado na conexão com o PostgreSQL. |
+| DB_PASSWORD | Senha de exemplo | Define a senha de autenticação no banco de dados. |
+| DB_HOST | db | Identifica o serviço do PostgreSQL na rede Docker. |
+| DB_PORT | 5432 | Define a porta utilizada pelo backend para acessar o banco de dados. |
+
+A variável DB_HOST utiliza o nome do serviço definido no Docker Compose.
+
+A porta DB_PORT corresponde à porta interna do PostgreSQL, não à porta externa disponibilizada no computador.
+
+## 4. Identificação do projeto Docker
+
+| Variável | Valor padrão | Finalidade |
+|---|---|---|
+| COMPOSE_PROJECT_NAME | fiado-control | Identifica o projeto Docker Compose e auxilia na organização dos containers, redes e volumes. |
+
+Essa variável permite identificar ambientes distintos, como desenvolvimento e testes.
+
+## 5. Portas externas dos serviços
+
+| Variável | Valor padrão | Finalidade |
+|---|---:|---|
+| FRONTEND_PORT | 80 | Porta externa utilizada para acessar a interface do sistema. |
+| BACKEND_PORT | 8001 | Porta externa utilizada para acessar o backend. |
+| DB_EXTERNAL_PORT | 5433 | Porta externa utilizada para acessar o PostgreSQL. |
+
+## 6. Comunicação entre os serviços
 
 ```text
-fiado-control/
-├── .env.example
-├── .env
-├── docker-compose.yml
-├── back_end/
-└── front_end/
+Computador                   Container
+
+localhost:80       ------>   frontend:80
+
+localhost:8001     ------>   backend:8000
+
+localhost:5433     ------>   db:5432
 ```
 
-### .env.example
+A comunicação interna entre os containers utiliza os nomes dos serviços e suas respectivas portas internas.
 
-Arquivo de referência contendo as variáveis necessárias para configurar o sistema.
+## 7. Modelo de configuração
 
-Pode ser disponibilizado no repositório, desde que não contenha credenciais reais.
+O arquivo `.env.example` disponibiliza a seguinte configuração:
 
-### .env
+```env
+# Configuração do Django
+SECRET_KEY=chave-de-exemplo-altere-antes-de-usar
+DEBUG=True
+ALLOWED_HOSTS=localhost,127.0.0.1,backend,web
 
-Arquivo que contém os valores utilizados no ambiente de execução.
+# Configuração do banco de dados
+DB_ENGINE=django.db.backends.postgresql
+DB_NAME=fiadocontrol
+DB_USER=admin
+DB_PASSWORD=senha-de-exemplo-altere-antes-de-usar
+DB_HOST=db
+DB_PORT=5432
 
-Não deve ser publicado no GitHub quando contiver informações sensíveis.
+# Identificação do projeto Docker
+COMPOSE_PROJECT_NAME=fiado-control
 
-## 3. Criação do arquivo .env
+# Portas externas dos serviços
+FRONTEND_PORT=80
+BACKEND_PORT=8001
+DB_EXTERNAL_PORT=5433
+```
 
-No Windows PowerShell:
+Os valores apresentados são exemplos de configuração e não devem ser utilizados como credenciais de produção.
+
+## 8. Criação do arquivo .env
+
+Na pasta fiado-control, execute:
+
+Windows PowerShell:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-No Linux ou macOS:
+Linux ou macOS:
 
 ```bash
 cp .env.example .env
 ```
 
-Após criar o arquivo, configure os valores de acordo com o ambiente.
+Após criar o arquivo, configure os valores conforme as necessidades do ambiente.
 
-## 4. Variáveis de configuração do Docker
+## 9. Configuração de um ambiente isolado
 
-| Variável | Valor padrão conhecido | Finalidade |
-|---|---|---|
-| FRONTEND_PORT | 80 | Define a porta externa do frontend. |
-| BACKEND_PORT | 8001 | Define a porta externa do backend. |
-| DB_EXTERNAL_PORT | 5433 | Define a porta externa do PostgreSQL. |
-| COMPOSE_PROJECT_NAME | fiado-control | Identifica o projeto no Docker Compose. |
-
-Os valores devem ser conferidos no arquivo `.env.example` da versão utilizada.
-
-## 5. Configurações do Django
-
-### ALLOWED_HOSTS
-
-Define os nomes de hosts e endereços aceitos pelo Django.
-
-Exemplo para desenvolvimento:
+Para evitar conflitos de portas com outro ambiente Docker, é possível utilizar:
 
 ```env
-ALLOWED_HOSTS=localhost,127.0.0.1,backend,web
-```
-
-Em produção, devem ser utilizados apenas os endereços autorizados.
-
-### Configurações de segurança
-
-O Django também necessita de configurações relacionadas à chave secreta, ao modo de depuração e à conexão com o banco de dados.
-
-As variáveis efetivamente utilizadas devem ser identificadas no arquivo de configurações do backend e no `.env.example`.
-
-Em produção:
-
-- O modo de depuração deve permanecer desativado.
-- A chave secreta deve ser exclusiva do ambiente.
-- As credenciais devem ser armazenadas de forma segura.
-
-## 6. Configurações do banco de dados
-
-A conexão com o PostgreSQL depende das seguintes informações:
-
-| Configuração | Finalidade |
-|---|---|
-| Nome do banco | Identifica o banco utilizado pela aplicação. |
-| Usuário | Identifica a conta utilizada na conexão. |
-| Senha | Autentica o usuário do banco de dados. |
-| Host | Identifica o servidor do banco de dados. |
-| Porta | Define a porta utilizada na conexão. |
-
-Na rede interna do Docker, o serviço PostgreSQL é identificado pelo nome `db` e utiliza a porta interna `5432`.
-
-Os nomes exatos das variáveis devem corresponder às configurações do Docker Compose e do Django.
-
-## 7. Portas internas e externas
-
-```text
-Computador                 Rede Docker
-
-localhost:80     ------>   frontend:80
-
-localhost:8001   ------>   backend:8000
-
-localhost:5433   ------>   db:5432
-```
-
-A porta externa permite acessar um serviço a partir do computador.
-
-A porta interna permite a comunicação entre os containers.
-
-## 8. Alteração das portas
-
-Caso uma porta esteja ocupada, é possível alterar a configuração no arquivo `.env`.
-
-Exemplo para um ambiente isolado de testes:
-
-```env
+COMPOSE_PROJECT_NAME=fiado-control-teste
 FRONTEND_PORT=8085
 BACKEND_PORT=8005
 DB_EXTERNAL_PORT=5435
-COMPOSE_PROJECT_NAME=fiado-control-teste
 ```
 
-Nesse exemplo, o frontend estará disponível em:
+As demais variáveis devem permanecer configuradas conforme as necessidades do ambiente.
 
-http://localhost:8085
+Antes de utilizar esse procedimento, verificar se os volumes do Docker Compose também estão isolados.
 
-O backend estará disponível em:
+## 10. Aplicação das alterações
 
-http://localhost:8005
-
-## 9. Aplicação das alterações
-
-Após modificar o arquivo `.env`, valide a configuração:
+Validar a configuração:
 
 ```bash
 docker compose config --quiet
 ```
 
-Em seguida, execute:
+Recriar os containers:
 
 ```bash
 docker compose up -d --force-recreate
 ```
 
-Verifique o funcionamento dos serviços:
+Verificar os serviços:
 
 ```bash
 docker compose ps
 ```
 
-Não é necessário remover os volumes do banco de dados para aplicar alterações nas portas.
+Consultar os logs:
 
-A alteração das credenciais de um banco existente exige procedimentos adicionais. Modificar apenas o arquivo `.env` pode não ser suficiente.
+```bash
+docker compose logs --tail=100
+```
 
-## 10. Segurança
+A alteração de DB_PASSWORD no arquivo .env não modifica automaticamente a senha de um usuário existente no PostgreSQL.
 
-- Não compartilhar arquivos `.env` contendo credenciais reais.
-- Não utilizar senhas de desenvolvimento em produção.
-- Não publicar chaves secretas no GitHub.
-- Utilizar credenciais diferentes para cada ambiente.
-- Restringir o acesso ao banco de dados.
-- Evitar a exposição de credenciais em logs e evidências.
+Para realizar essa alteração, consulte o documento de senhas e chaves.
+
+## 11. Segurança
+
+- Não publicar o arquivo .env com credenciais reais.
+- Não utilizar as senhas de exemplo em produção.
+- Utilizar uma SECRET_KEY exclusiva para cada ambiente.
+- Desativar DEBUG em produção.
+- Restringir os hosts autorizados.
+- Não expor desnecessariamente a porta do PostgreSQL.
+- Não compartilhar senhas e chaves em logs ou evidências.
 - Realizar backups antes de alterações críticas.
 
-## 11. Problemas frequentes
+## Arquivo de referência
 
-| Problema | Possível causa |
-|---|---|
-| Frontend indisponível | Porta externa incorreta ou ocupada. |
-| Backend indisponível | Configuração inválida ou falha na inicialização. |
-| Erro de conexão com o banco | Host, usuário, senha ou porta incorretos. |
-| Erro DisallowedHost | Endereço não autorizado pelo Django. |
-| Configuração não aplicada | Containers não recriados após a alteração. |
+- [Modelo de variáveis de ambiente](../../fiado-control/.env.example)
 
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
 - [Anterior: Instalação do zero](01-instalacao.md)
 - [Próximo: Integração contínua](03-ci.md)
+- [Senhas e chaves](06-senhas-chaves.md)
