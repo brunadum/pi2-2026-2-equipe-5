@@ -463,9 +463,52 @@ PATHS['/auditoria'] = {'get': operacao(
                 parametro('data_fim', DATA), parametro('limite', {'type': 'integer', 'minimum': 1, 'maximum': 500, 'default': 200})],
     descricao='Somente gerente. Reúne auditoria financeira e de crédito, do mais recente ao mais antigo.')}
 
+STATUS_EXCECAO = {'type': 'string', 'enum': ['pendente', 'aprovada', 'negada']}
+MOMENTO = {'type': 'string', 'format': 'date-time'}
+SCHEMAS['VendaRejeitada']['properties']['excecao'] = objeto(
+    {'id_excecao': ID, 'status': {'type': 'string', 'enum': ['pendente']}})
+SCHEMAS['VendaRejeitada']['properties']['excecao']['description'] = (
+    'Presente só quando o motivo é limite_credito_excedido ou parcelas_em_atraso (RF07).')
+SCHEMAS.update({
+    'Excecao': objeto({
+        'id_excecao': ID, 'id_venda': ID, 'id_cliente': ID, 'nome_cliente': TEXTO, 'valor_total': VALOR,
+        'modalidade': MODALIDADE,
+        'motivo': {'type': 'string', 'enum': ['limite_credito_excedido', 'parcelas_em_atraso']},
+        'quantidade_parcelas': ID, 'data_primeiro_vencimento': DATA, 'status': STATUS_EXCECAO,
+        'data_solicitacao': MOMENTO, 'decidido_por': {**ID, 'nullable': True},
+        'decidido_em': {**MOMENTO, 'nullable': True}}),
+    'ExcecaoDecidida': objeto({
+        'id_excecao': ID, 'id_venda': ID, 'decidido_por': ID,
+        'status': {'type': 'string', 'enum': ['aprovada', 'negada']},
+        'status_venda': {'type': 'string', 'enum': ['aprovada', 'rejeitada']},
+        'parcelas': {**lista(objeto({'id_parcela': ID, 'numero': ID, 'valor_parcela': VALOR, 'data_vencimento': DATA})),
+                     'description': 'Só na aprovação.'}},
+        ['id_excecao', 'id_venda', 'decidido_por', 'status', 'status_venda']),
+    'SemCorpo': {'type': 'object', 'description': 'A decisão não tem corpo; envie vazio ou {}.'},
+})
+PATHS['/excecoes'] = {'get': operacao(
+    'listarExcecoes', 'Listar solicitações de exceção de crédito', 'RF07', lista(ref('Excecao')),
+    autenticada=True, parametros=[parametro('status', {**STATUS_EXCECAO, 'default': 'pendente'})],
+    erros=[(400, 'campo_invalido: status desconhecido'), *AUTENTICADA_BASE, (403, 'acesso_negado')],
+    descricao='Gerente ou funcionário ativos. Toda venda recusada por limite excedido ou parcela em atraso '
+              'abre uma solicitação; crédito bloqueado não abre. Mais recentes primeiro.')}
+for decisao, titulo, efeito in (
+        ('aprovar', 'Aprovar exceção de crédito', 'Gera as parcelas do plano pedido na venda (o primeiro vencimento '
+         'passa para hoje se já tiver passado) e a venda fica aprovada, com autorizado_por = gerente.'),
+        ('negar', 'Negar exceção de crédito', 'A venda continua rejeitada e sem parcelas.')):
+    PATHS[f'/excecoes/{{id_excecao}}/{decisao}'] = {'put': operacao(
+        f'{decisao}Excecao', titulo, 'RF07', ref('ExcecaoDecidida'), entrada='SemCorpo', autenticada=True,
+        parametros=[{'name': 'id_excecao', 'in': 'path', 'required': True, 'schema': ID}, HEADER_AUTORIZACAO],
+        erros=[(400, 'campo_invalido'), *ERROS_GERENTE, (404, 'excecao_nao_encontrada'),
+               (409, 'excecao_ja_decidida')] + ([(422, 'credito_bloqueado: bloqueado depois da solicitação')]
+                                                if decisao == 'aprovar' else []),
+        descricao=f'Somente gerente, ou funcionário com X-Autorizacao-Gerente válido. {efeito} '
+                  'Cada solicitação é decidida uma vez. Decisão e auditoria (excecao_aprovada/excecao_negada) são atômicas.')}
+    PATHS[f'/excecoes/{{id_excecao}}/{decisao}']['put']['requestBody']['required'] = False
+
 SCHEMA = {
     'openapi': '3.0.3',
-    'info': {'title': 'Fiado Control — API', 'version': '0.7.0',
+    'info': {'title': 'Fiado Control — API', 'version': '0.8.0',
              'description': 'Somente operações implementadas. Login JWT em /login/. '
              'Crédito e dashboard exigem Bearer válido e verificam as permissões no banco. '
              'As demais operações ainda aguardam a proteção global por perfil.'},
