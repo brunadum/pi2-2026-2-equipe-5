@@ -1,0 +1,36 @@
+# Transferência de Conhecimento (KT) — Fiado Control
+
+## Objetivo
+
+Esta documentação tem como finalidade facilitar a transferência de conhecimento do Fiado Control, permitindo que novos desenvolvedores e responsáveis técnicos possam instalar, configurar, operar e realizar a manutenção do sistema.
+
+## Público-alvo
+
+- Desenvolvedores.
+- Administradores do sistema.
+- Responsáveis pela manutenção.
+- Equipes responsáveis pela implantação.
+
+## Documentação técnica
+
+| Documento | Descrição |
+|---|---|
+| [01 — Instalação do zero](01-instalacao.md) | Preparação e execução do sistema utilizando Docker. |
+| [02 — Variáveis de ambiente](02-variaveis-ambiente.md) | Descrição das configurações do sistema. |
+| [03 — Integração contínua (CI)](03-ci.md) | Execução de testes e verificações automatizadas. |
+| [04 — Logs](04-logs.md) | Consulta de registros e diagnóstico de problemas. |
+| [05 — Usuários e perfis](05-usuarios-perfis.md) | Criação e gerenciamento de usuários e permissões. |
+| [06 — Senhas e chaves](06-senhas-chaves.md) | Alteração e gerenciamento seguro de credenciais. |
+
+## Boas práticas
+
+- Utilizar dados fictícios durante testes e validações.
+- Não publicar credenciais reais no repositório.
+- Realizar backups antes de modificar o banco de dados.
+- Validar as alterações antes de integrá-las à branch main.
+- Manter a documentação atualizada.
+- Preservar o histórico das operações do sistema.
+
+## Navegação
+
+[Voltar ao README principal](../../README.md)
