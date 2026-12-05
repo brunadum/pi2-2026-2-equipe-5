@@ -275,6 +275,104 @@ mecanismos autorizados do sistema.
 A execução repetida do seed não redefine
 automaticamente a senha dos usuários existentes.
 
+## Autenticação e gerenciamento de tokens JWT
+
+O Fiado Control utiliza a biblioteca PyJWT para
+emissão e validação de tokens de autenticação e
+autorização.
+
+### Token de autenticação
+
+O token de autenticação é emitido durante o login.
+
+| Configuração | Valor |
+|---|---|
+| Endpoint | POST /api/login/ |
+| Algoritmo | HS256 |
+| Validade | 24 horas |
+| Chave | SECRET_KEY |
+| Cabeçalho HTTP | Authorization: Bearer |
+
+O token contém as seguintes informações:
+
+- Identificador do usuário.
+- E-mail.
+- Perfil de acesso.
+- Data e horário de expiração.
+
+O middleware verifica a assinatura do token e consulta
+o banco de dados para confirmar se o usuário permanece
+ativo.
+
+A senha do usuário é validada por meio da função
+check_password do Django.
+
+### Token de autorização do gerente
+
+O token de autorização é emitido após a validação
+do código do gerente.
+
+| Configuração | Valor |
+|---|---|
+| Endpoint | POST /api/autorizacoes/gerente |
+| Algoritmo | HS256 |
+| Validade | 120 segundos |
+| Cabeçalho HTTP | X-Autorizacao-Gerente |
+| Tipo | autorizacao_gerente |
+
+O token utiliza uma chave derivada da SECRET_KEY,
+separando a assinatura da autorização do gerente
+da assinatura utilizada no token de login.
+
+A autorização é vinculada ao identificador do usuário
+e possui verificação obrigatória de expiração.
+
+### Impactos da alteração da SECRET_KEY
+
+A alteração da SECRET_KEY provoca a invalidação
+dos tokens de login e dos tokens de autorização
+do gerente emitidos com a chave anterior.
+
+Após a substituição da chave:
+
+1. Atualizar a configuração do ambiente.
+2. Recriar os containers que utilizam a chave.
+3. Realizar novamente a autenticação.
+4. Validar as funcionalidades protegidas.
+5. Validar a autorização de operações restritas.
+
+No ambiente Docker local, executar:
+
+```bash
+docker compose config --quiet
+docker compose up -d --force-recreate backend
+docker compose ps
+```
+
+Em produção, realizar a substituição da chave
+durante uma manutenção planejada.
+
+### Alteração da senha e tokens existentes
+
+A alteração da senha de um usuário não invalida
+automaticamente os tokens JWT anteriormente emitidos,
+conforme a implementação atual.
+
+A desativação da conta impede sua autenticação
+pelo middleware.
+
+Como melhoria futura, recomenda-se implementar
+um mecanismo de revogação individual de tokens.
+
+### Arquivos de referência
+
+- [Configurações do Django](../../fiado-control/back_end/config/settings.py)
+- [Autenticação JWT](../../fiado-control/back_end/core/middleware.py)
+- [Emissão do token de login](../../fiado-control/back_end/core/views.py)
+- [Autorização do gerente](../../fiado-control/back_end/core/autorizacao_gerente.py)
+- [Código do gerente](../../fiado-control/back_end/core/codigo_gerente.py)
+- [Gerenciamento de usuários](../../fiado-control/back_end/core/usuarios.py)
+
 ## Navegação
 
 - [Voltar ao índice do KT](README.md)
