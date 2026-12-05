@@ -138,5 +138,6 @@ Cada registro guarda quem fez (`id_usuario`), a operação, o recurso afetado, o
 |---|---|
 | Entender uma rota | `core/urls.py` → função indicada → teste correspondente |
 | Ver o contrato de uma rota | `/api/docs/` ou `core/openapi.py` |
+| Mudar uma regra de negócio | [Regras de negócio no código](regras-no-codigo.md) |
 | Ver tabelas e migrações | [Banco de dados](banco-de-dados.md) |
 | Rodar o sistema do zero | [01 — Instalação do zero](01-instalacao.md) |

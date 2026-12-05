@@ -23,6 +23,7 @@ Esta documentação tem como finalidade facilitar a transferência de conhecimen
 | [06 — Senhas e chaves](06-senhas-chaves.md) | Alteração e gerenciamento seguro de credenciais. |
 | [Banco de dados](banco-de-dados.md) | Modelagem, migrações, seed, backup e restauração. |
 | [Arquitetura do backend](arquitetura.md) | Fluxo de uma requisição, módulos, autenticação, perfis e auditoria. |
+| [Regras de negócio no código](regras-no-codigo.md) | Arquivo, função e teste de cada regra de negócio. |
 
 ## Boas práticas
 
