@@ -36,6 +36,8 @@
   }
 
   async function request(caminho, { method = "GET", body, signal, headers: extras } = {}) {
+    // FormData (envio de arquivo): o navegador define o Content-Type com o "boundary".
+    const ehForm = typeof FormData !== "undefined" && body instanceof FormData;
     // Sem sessão válida (ou token vencido): volta para o login antes de chamar a API.
     if (FC.auth && !FC.auth.logado()) FC.auth.paraLogin(FC.auth.token() ? "expirada" : "login");
     let resposta;
@@ -44,7 +46,7 @@
         method,
         headers: {
           Accept: "application/json",
-          ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
+          ...(body !== undefined && !ehForm ? { "Content-Type": "application/json" } : {}),
           ...(sessionStorage.getItem("token")
             ? {
                 Authorization: `Bearer ${sessionStorage.getItem("token")}`,
@@ -52,7 +54,7 @@
             : {}),
           ...(extras || {}),
         },
-        body: body !== undefined ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : ehForm ? body : JSON.stringify(body),
         signal,
       });
     } catch (e) {
@@ -98,8 +100,8 @@
     return dados;
   }
 
-  // Baixa um arquivo (ex.: CSV de relatório) enviando o token; dispara o download no navegador.
-  async function baixar(caminho, nomeArquivo) {
+  // Busca um arquivo (CSV, PDF, imagem…) enviando o token e devolve o Blob.
+  async function obterBlob(caminho) {
     if (FC.auth && !FC.auth.logado()) FC.auth.paraLogin(FC.auth.token() ? "expirada" : "login");
     let resposta;
     try {
@@ -122,7 +124,11 @@
         dados,
       });
     }
-    const blob = await resposta.blob();
+    return resposta.blob();
+  }
+
+  // Entrega um Blob ao usuário como download no navegador.
+  function salvarBlob(blob, nomeArquivo) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -133,5 +139,10 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  FC.api = { request, baixar, ApiError };
+  // Baixa um arquivo (ex.: CSV de relatório) enviando o token; dispara o download no navegador.
+  async function baixar(caminho, nomeArquivo) {
+    salvarBlob(await obterBlob(caminho), nomeArquivo);
+  }
+
+  FC.api = { request, baixar, obterBlob, salvarBlob, ApiError };
 })();

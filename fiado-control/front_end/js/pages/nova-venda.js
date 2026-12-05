@@ -1118,6 +1118,28 @@
 
     $("btn-nova").before(botao);
 
+    // Comprovante físico da loja: o usuário fotografa/anexa a via em papel logo após a venda.
+    const botaoFisico = document.createElement("button");
+
+    botaoFisico.type = "button";
+    botaoFisico.className = "btn btn-outline";
+    botaoFisico.textContent = "Anexar comprovante físico";
+
+    botaoFisico.addEventListener("click", async () => {
+      const anexado = await FC.anexoFisico.abrirModal({
+        idVenda: venda.id_venda,
+        rotuloVenda: `Nº ${pad(venda.numero)} · ${dados.cliente}`,
+        dataVenda: FC.format.hojeISO(),
+      });
+
+      if (anexado) {
+        botaoFisico.textContent = "Comprovante anexado ✓";
+        botaoFisico.disabled = true;
+      }
+    });
+
+    $("btn-nova").before(botaoFisico);
+
     FC.comprovantes.perguntarImpressao({
       titulo: "Imprimir comprovante?",
       mensagem:

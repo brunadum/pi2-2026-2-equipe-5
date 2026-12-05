@@ -276,3 +276,8 @@
 .codigo-erro { margin: 14px 0 0; color: #b42318; font-size: 13px; font-weight: 600; }
 .codigo-erro[hidden] { display: none; }
 [data-section="seguranca"] .settings-status { margin: 0 0 14px; }
+
+/* Com 7 abas, em telas médias elas quebram de linha em vez de ficarem cortadas. */
+@media (min-width: 701px) {
+  .settings-tabs { flex-wrap: wrap; overflow-x: visible; }
+}

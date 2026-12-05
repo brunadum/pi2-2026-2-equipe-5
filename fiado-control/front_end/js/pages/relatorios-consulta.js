@@ -12,7 +12,7 @@
   const el = {
     tipos: $("tipos"), form: $("filtros"), periodo: $("f-periodo"), inicio: $("f-inicio"), fim: $("f-fim"),
     cliente: $("f-cliente"), filtrar: $("btn-filtrar"), limpar: $("btn-limpar"), erroFiltro: $("f-erro"), dica: $("f-dica"),
-    exportar: $("btn-exportar"), titulo: $("res-titulo"), sub: $("res-sub"), resumo: $("resumo"),
+    exportar: $("btn-exportar"), exportarTexto: $("btn-exportar-texto"), aviso: $("aviso-local"), avisoTexto: $("aviso-local-texto"), titulo: $("res-titulo"), sub: $("res-sub"), resumo: $("resumo"),
     carregando: $("estado-carregando"), erro: $("estado-erro"), erroTitulo: $("erro-titulo"), erroTexto: $("erro-texto"),
     tentar: $("btn-tentar"), vazio: $("estado-vazio"), vazioTexto: $("vazio-texto"),
     wrap: $("tabela-wrap"), cabecalho: $("tabela-cabecalho"), corpo: $("tabela-corpo"), mais: $("rel-mais"), btnMais: $("btn-mais"),
@@ -110,6 +110,74 @@
     },
   };
 
+  // ---- Comprovantes (venda e pagamento): reaproveitam as listas de vendas e pagamentos e abrem o mesmo
+  // comprovante (PDF) emitido no momento da venda/baixa. "fonte" é o relatório do servidor usado como base.
+  const acoesComprovante = (tipo, id) =>
+    `<span class="rel-acoes"><button type="button" data-comp-abrir="${tipo}:${escapeHtml(id)}">Abrir</button>` +
+    `<button type="button" data-comp-pdf="${tipo}:${escapeHtml(id)}">Baixar PDF</button></span>`;
+
+  RELATORIOS.comprovantes_venda = {
+    titulo: "Comprovantes de venda",
+    fonte: "vendas",
+    usaDatas: true,
+    dica: "Todas as vendas aprovadas do período. Use “Abrir” para ver o comprovante ou “Baixar PDF” para salvá-lo (na janela de impressão, escolha “Salvar como PDF”).",
+    colunas: [
+      ["Nº", (v) => `#${escapeHtml(v.id_venda)}`, "cell-ink"],
+      ["Data", (v) => dataBR(v.data_venda)],
+      ["Cliente", (v) => escapeHtml(v.nome_cliente || `Cliente #${v.id_cliente}`), "cell-strong"],
+      ["Valor", (v) => moeda(v.valor_total), "cell-right cell-ink"],
+      ["Comprovante", (v) => acoesComprovante("venda", v.id_venda), "cell-right"],
+    ],
+    resumo: (l) => [["Comprovantes", l.length], ["Total das vendas", moeda(l.reduce((s, v) => s + num(v.valor_total), 0)), "verde"]],
+  };
+
+  RELATORIOS.comprovantes_pagamento = {
+    titulo: "Comprovantes de pagamento",
+    fonte: "pagamentos",
+    usaDatas: true,
+    dica: "Todas as baixas e recebimentos do período. Use “Abrir” para ver o comprovante ou “Baixar PDF” para salvá-lo (na janela de impressão, escolha “Salvar como PDF”).",
+    colunas: [
+      ["Data", (p) => dataBR(p.data_pagamento)],
+      ["Cliente", (p) => escapeHtml(p.nome_cliente || `Cliente #${p.id_cliente}`), "cell-strong"],
+      ["Venda / parcela", (p) => `Venda #${escapeHtml(p.id_venda)} · parcela #${escapeHtml(p.id_parcela)}`],
+      ["Valor recebido", (p) => moeda(p.valor_recebido), "cell-right cell-ink"],
+      ["Comprovante", (p) => acoesComprovante("pag", p.id_pagamento), "cell-right"],
+    ],
+    resumo: (l) => [["Comprovantes", l.length], ["Total recebido", moeda(l.reduce((s, p) => s + num(p.valor_recebido), 0)), "verde"]],
+  };
+
+  // ---- Comprovantes físicos: a via em papel da loja (foto/PDF) anexada na venda ou depois, em Configurações.
+  RELATORIOS.comprovantes_fisicos = {
+    titulo: "Comprovantes físicos",
+    usaDatas: true,
+    semCliente: true,
+    rotuloExportar: "Baixar todos (.zip)",
+    dica: "Fotos e PDFs dos comprovantes da loja, pela data da venda. O filtro de cliente não se aplica. Para anexar um novo, use Configurações › Comprovante físico.",
+    colunas: [
+      ["Data da venda", (c) => dataBR(c.data_venda), "cell-ink"],
+      ["Venda", (c) => (c.id_venda ? `#${escapeHtml(c.id_venda)}` : "—")],
+      ["Arquivo", (c) => escapeHtml(c.nome_arquivo || "—"), "cell-strong"],
+      ["Anexado em", (c) => (c.criado_em ? dataBR(String(c.criado_em).slice(0, 10)) : "—")],
+      ["Ações", (c) => `<span class="rel-acoes"><button type="button" data-fis-abrir="${escapeHtml(c.id)}">Abrir</button><button type="button" data-fis-baixar="${escapeHtml(c.id)}">Baixar</button></span>`, "cell-right"],
+    ],
+    resumo: (l) => [["Comprovantes anexados", l.length], ["Dias com anexo", new Set(l.map((c) => c.data_venda)).size]],
+  };
+
+  // Converte o período rápido (hoje / 7 dias / mês) em datas, pois a lista local/física não usa "periodo".
+  function intervaloDoPeriodo(f) {
+    if (f.data_inicio || f.data_fim) return { data_inicio: f.data_inicio || "", data_fim: f.data_fim || "" };
+    const hoje = hojeISO();
+    if (f.periodo === "dia") return { data_inicio: hoje, data_fim: hoje };
+    if (f.periodo === "semana") {
+      const d = new Date(`${hoje}T12:00:00`);
+      d.setDate(d.getDate() - 6);
+      const ini = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      return { data_inicio: ini, data_fim: hoje };
+    }
+    if (f.periodo === "mes") return { data_inicio: `${hoje.slice(0, 8)}01`, data_fim: hoje };
+    return { data_inicio: "", data_fim: "" };
+  }
+
   function linhasFinanceiro(d) {
     const pct = (v) => `${num(v).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`;
     return [
@@ -141,7 +209,7 @@
   // ------------------------------------------------------------------ filtros
   function filtrosDaTela() {
     const def = RELATORIOS[state.tipo];
-    const f = { id_cliente: el.cliente.value || "" };
+    const f = { id_cliente: def.semCliente ? "" : el.cliente.value || "" };
     if (!def.usaDatas) return f;
     if (el.periodo.value === "personalizado") {
       f.data_inicio = el.inicio.value || "";
@@ -172,6 +240,9 @@
     el.fim.disabled = !usaDatas || !personalizado;
     if (!personalizado) { el.inicio.value = ""; el.fim.value = ""; }
     el.dica.textContent = RELATORIOS[state.tipo].dica;
+    el.cliente.disabled = !!RELATORIOS[state.tipo].semCliente;
+    if (RELATORIOS[state.tipo].semCliente) el.cliente.value = "";
+    el.exportarTexto.textContent = RELATORIOS[state.tipo].rotuloExportar || "Exportar CSV";
   }
 
   function descreverFiltros(f) {
@@ -253,8 +324,12 @@
     el.filtrar.disabled = true;
     mostrar("carregando");
     try {
-      const dados = await FC.relatorios.consultar(state.tipo, filtros);
+      const def = RELATORIOS[state.tipo];
+      const dados = state.tipo === "comprovantes_fisicos"
+        ? await FC.comprovantesFisicos.listar(intervaloDoPeriodo(filtros))
+        : await FC.relatorios.consultar(def.fonte || state.tipo, filtros);
       if (pedido !== state.pedido) return;
+      mostrarAvisoLocal();
       pintar(dados);
     } catch (erro) {
       if (pedido !== state.pedido) return;
@@ -279,7 +354,14 @@
     el.exportar.classList.add("is-loading");
     el.exportar.disabled = true;
     try {
-      await FC.relatorios.exportar(state.tipo, state.filtrosAplicados || filtrosDaTela());
+      if (state.tipo === "comprovantes_fisicos") {
+        const f = intervaloDoPeriodo(state.filtrosAplicados || filtrosDaTela());
+        const rotulo = f.data_inicio || f.data_fim ? `${f.data_inicio || "inicio"}_a_${f.data_fim || "hoje"}` : "";
+        await FC.comprovantesFisicos.baixarTodos(state.linhas, rotulo);
+        FC.ui.toast("Arquivo .zip gerado. Confira a pasta de downloads.");
+        return;
+      }
+      await FC.relatorios.exportar(RELATORIOS[state.tipo].fonte || state.tipo, state.filtrosAplicados || filtrosDaTela());
       FC.ui.toast("Arquivo CSV gerado. Confira a pasta de downloads.");
     } catch (erro) {
       FC.ui.toast(erro.status === 403
@@ -366,6 +448,42 @@
   el.tentar.addEventListener("click", gerar);
   el.btnMais.addEventListener("click", pintarMais);
   el.exportar.addEventListener("click", exportar);
+
+  function mostrarAvisoLocal() {
+    const t = state.tipo === "comprovantes_fisicos" ? FC.comprovantesFisicos.aviso() : "";
+    el.aviso.hidden = !t;
+    el.avisoTexto.textContent = t;
+  }
+
+  // Ações por linha nas tabelas de comprovantes.
+  el.corpo.addEventListener("click", async (e) => {
+    const abrirComp = e.target.closest("[data-comp-abrir]");
+    const pdfComp = e.target.closest("[data-comp-pdf]");
+    if (abrirComp || pdfComp) {
+      const [tipo, id] = (abrirComp || pdfComp).dataset[abrirComp ? "compAbrir" : "compPdf"].split(":");
+      try {
+        const ref = FC.comprovantes.salvar({ id: `${tipo}-${id}`, tipo: tipo === "venda" ? "venda" : "pagamento" });
+        FC.comprovantes.abrir(ref.url, { imprimir: !!pdfComp });
+      } catch {
+        FC.ui.toast("Não foi possível abrir este comprovante.", "erro");
+      }
+      return;
+    }
+    const botao = e.target.closest("[data-fis-abrir], [data-fis-baixar]");
+    if (!botao) return;
+    const id = botao.dataset.fisAbrir ?? botao.dataset.fisBaixar;
+    const registro = state.linhas.find((c) => String(c.id) === String(id));
+    if (!registro) return;
+    botao.disabled = true;
+    try {
+      if (botao.dataset.fisAbrir !== undefined) await FC.comprovantesFisicos.abrir(registro);
+      else await FC.comprovantesFisicos.baixar(registro);
+    } catch (erro) {
+      FC.ui.toast(erro.mensagem || erro.message || "Não foi possível abrir o arquivo.", "erro");
+    } finally {
+      botao.disabled = false;
+    }
+  });
 
   // ------------------------------------------------------------------ início
   FC.ui.initSidebar();

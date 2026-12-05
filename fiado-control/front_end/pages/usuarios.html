@@ -89,6 +89,7 @@
         <a class="settings-tab" href="configuracoes.html#seguranca" role="tab" aria-selected="false">Código do gerente</a>
         <a class="settings-tab active" href="usuarios.html" role="tab" aria-selected="true">Usuários</a>
         <a class="settings-tab" href="auditoria.html" role="tab" aria-selected="false">Histórico de auditoria</a>
+        <a class="settings-tab" href="comprovante-fisico.html" role="tab" aria-selected="false">Comprovante físico</a>
       </div>
 
       <div class="notice" id="aviso-local" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span id="aviso-local-texto"></span></div>
@@ -120,43 +121,6 @@
             </table>
           </div>
         </section>
-
-        <section class="panel form-painel" aria-labelledby="form-titulo">
-          <h2 id="form-titulo">Cadastro / Edição de usuário</h2>
-          <form id="form-usuario" novalidate>
-            <div class="form-alert" id="form-alerta" role="alert" hidden></div>
-
-            <div class="form-field">
-              <label for="u-nome">Nome completo <span class="req">*</span></label>
-              <input id="u-nome" name="nome" type="text" autocomplete="off" placeholder="Ex.: Maria Souza" maxlength="100">
-              <span class="field-error" id="e-nome" hidden></span>
-            </div>
-
-            <div class="form-field">
-              <label for="u-email">E-mail <span class="req">*</span></label>
-              <input id="u-email" name="email" type="email" autocomplete="off" placeholder="nome@empresa.com" maxlength="120">
-              <span class="field-error" id="e-email" hidden></span>
-            </div>
-
-            <div class="form-field">
-              <label for="u-senha"><span id="rotulo-senha">Senha</span> <span class="req" id="req-senha">*</span></label>
-              <input id="u-senha" name="senha" type="password" autocomplete="new-password" placeholder="Mínimo de 6 caracteres">
-              <span class="field-hint" id="dica-senha" hidden>Deixe em branco para manter a senha atual.</span>
-              <span class="field-error" id="e-senha" hidden></span>
-            </div>
-
-            <div class="form-field">
-              <label for="u-perfil">Perfil de Acesso <span class="req">*</span></label>
-              <select id="u-perfil" name="perfil"></select>
-              <span class="field-hint" id="perfil-descricao"></span>
-            </div>
-
-            <footer class="form-rodape">
-              <button class="btn btn-outline" id="btn-cancelar" type="button">Cancelar</button>
-              <button class="btn btn-primary" id="btn-salvar" type="submit">Salvar</button>
-            </footer>
-          </form>
-        </section>
       </div>
     </main>
   </div>
@@ -174,13 +138,13 @@
           <input id="m-nome" type="text" placeholder="Ex: José Maria da Silva" autocomplete="off" maxlength="100" data-autofocus>
           <span class="field-error" id="m-e-nome" hidden></span>
         </div>
-        <div class="form-field">
+        <div class="form-field" id="m-bloco-cpf">
           <label for="m-cpf">CPF <span class="req">*</span></label>
           <input id="m-cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off">
           <span class="field-error" id="m-e-cpf" hidden></span>
         </div>
         <div class="form-row">
-          <div class="form-field">
+          <div class="form-field" id="m-bloco-usuario">
             <label for="m-usuario">Nome de Usuário <span class="req">*</span></label>
             <input id="m-usuario" type="text" placeholder="Ex: José Vendedor" autocomplete="off" maxlength="40">
             <span class="field-error" id="m-e-usuario" hidden></span>
@@ -191,10 +155,16 @@
             <span class="field-error" id="m-e-email" hidden></span>
           </div>
         </div>
+        <div class="form-field">
+          <label for="m-perfil">Perfil de acesso <span class="req">*</span></label>
+          <select id="m-perfil"></select>
+          <span class="field-hint" id="m-perfil-desc"></span>
+        </div>
         <div class="form-row">
           <div class="form-field">
-            <label for="m-senha">Senha <span class="req">*</span></label>
+            <label for="m-senha"><span id="m-rotulo-senha">Senha</span> <span class="req" id="m-req-senha">*</span></label>
             <input id="m-senha" type="password" placeholder="Mínimo de 6 caracteres" autocomplete="new-password">
+            <span class="field-hint" id="m-dica-senha" hidden>Deixe em branco para manter a senha atual.</span>
             <span class="field-error" id="m-e-senha" hidden></span>
           </div>
           <div class="form-field">
