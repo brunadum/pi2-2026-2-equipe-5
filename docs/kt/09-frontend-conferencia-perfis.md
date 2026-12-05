@@ -44,7 +44,7 @@ Digite o endereço da página diretamente na barra do navegador.
 | Nova Venda, Clientes, Pagamentos | visíveis | visíveis | ☐ | ☐ |
 | Relatórios, Configurações | visíveis | ocultos | ☐ | ☐ |
 | Nome e perfil no rodapé do menu | nome do gerente / "Gerente" | nome do funcionário / "Funcionário" | ☐ | ☐ |
-| Botão "Sair do sistema" | volta ao login | volta ao login | ☐ | ☐ |
+| Botão "Sair do sistema" | pede confirmação; "Sim, sair" volta ao login, "Cancelar" mantém a sessão | igual | ☐ | ☐ |
 | Tela inicial após o login | Dashboard | Nova Venda | ☐ | ☐ |
 
 ## C. Ações dentro das telas compartilhadas
@@ -66,7 +66,7 @@ Digite o endereço da página diretamente na barra do navegador.
 |---|---|---|
 | Dashboard | números batem com o seed; estado de erro com "Tentar novamente" | ☐ |
 | Limite de crédito | lista exceções pendentes; aprovar e negar funcionam | ☐ |
-| Usuários | cadastrar (pede código), editar, inativar e reativar abrem no mesmo modal | ☐ |
+| Usuários | cadastrar (pede código), editar, inativar, reativar e excluir (confirmação; recusa se houver histórico) | ☐ |
 | Configurações › Código do gerente | define e troca o código; não mostra o código salvo | ☐ |
 | Histórico de auditoria | operações aparecem com usuário, data e motivo; filtros funcionam | ☐ |
 | Relatórios › Consulta | as 8 linhas carregam; filtro de datas; exportar CSV; "Comprovantes físicos" avisa quando o servidor não guarda arquivos | ☐ |

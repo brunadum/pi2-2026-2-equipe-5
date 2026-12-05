@@ -35,6 +35,7 @@
         <td class="cell-right"><span class="acoes-linha">
           <button type="button" data-editar="${escapeHtml(u.id)}">Editar</button>
           ${u.ativo ? `<button type="button" class="perigo" data-inativar="${escapeHtml(u.id)}">Inativar</button>` : `<button type="button" data-reativar="${escapeHtml(u.id)}">Reativar</button>`}
+          <button type="button" class="perigo" data-excluir="${escapeHtml(u.id)}">Excluir</button>
         </span></td>
       </tr>`).join("");
     el.wrap.hidden = false;
@@ -64,6 +65,30 @@
         FC.ui.toast("Usuário reativado.");
         await carregar();
       } catch (e) { FC.ui.toast(e.mensagem || "Não foi possível reativar o usuário.", "erro"); }
+      return;
+    }
+    const exc = ev.target.closest("[data-excluir]");
+    if (exc) {
+      const alvo = state.usuarios.find((x) => String(x.id) === String(exc.dataset.excluir));
+      if (!alvo) return;
+      const confirmou = await FC.ui.confirmar({
+        titulo: "Excluir usuário?",
+        mensagem: `${alvo.nome} será removido definitivamente e não poderá mais ser recuperado. Se ele já registrou vendas ou pagamentos, a exclusão não é permitida e o ideal é inativá-lo.`,
+        rotuloConfirmar: "Excluir", perigo: true,
+      });
+      if (!confirmou) return;
+      try {
+        await FC.usuarios.excluir(alvo.id);
+        FC.ui.toast("Usuário excluído.");
+        await carregar();
+      } catch (e) {
+        const msg = e.status === 409
+          ? "Este usuário já tem histórico no sistema e não pode ser excluído. Use \"Inativar\"."
+          : e.status === 422
+            ? "Você não pode excluir a sua própria conta."
+            : (e.naoImplementado ? "A exclusão de usuários ainda não está disponível no servidor." : (e.mensagem || "Não foi possível excluir o usuário."));
+        FC.ui.toast(msg, "erro");
+      }
       return;
     }
     const inat = ev.target.closest("[data-inativar]");

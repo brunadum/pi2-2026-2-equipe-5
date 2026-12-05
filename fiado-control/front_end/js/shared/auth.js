@@ -50,7 +50,47 @@
 
   function paraLogin(motivo) { limpar(); irPara(`login.html?motivo=${motivo}`); }
   const sessaoExpirada = () => paraLogin("expirada");
-  const sair = () => paraLogin("sair");
+  const sairAgora = () => paraLogin("sair");
+  // Pede confirmação antes de encerrar a sessão (modal próprio, para funcionar em qualquer página).
+  function sair() {
+    if (document.getElementById("fc-sair-overlay")) return;
+    if (!document.getElementById("fc-sair-estilo")) {
+      const st = document.createElement("style");
+      st.id = "fc-sair-estilo";
+      st.textContent = `
+        #fc-sair-overlay{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.55)}
+        #fc-sair-overlay .fc-sair-modal{width:100%;max-width:380px;background:#fff;color:#1f2937;border-radius:14px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit}
+        #fc-sair-overlay h2{margin:0 0 8px;font-size:18px}
+        #fc-sair-overlay p{margin:0 0 20px;font-size:14px;line-height:1.45;color:#4b5563}
+        #fc-sair-overlay .fc-sair-acoes{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+        #fc-sair-overlay button{font:inherit;font-size:14px;font-weight:600;padding:10px 16px;border-radius:9px;cursor:pointer;border:1px solid #cbd5e1;background:#fff;color:#1f2937}
+        #fc-sair-overlay button.fc-sair-ok{background:#b42318;border-color:#b42318;color:#fff}`;
+      document.head.appendChild(st);
+    }
+    const anterior = document.activeElement;
+    const ov = document.createElement("div");
+    ov.id = "fc-sair-overlay";
+    ov.innerHTML = `<div class="fc-sair-modal" role="alertdialog" aria-modal="true" aria-labelledby="fc-sair-t" aria-describedby="fc-sair-m">
+      <h2 id="fc-sair-t">Sair do sistema?</h2>
+      <p id="fc-sair-m">Você tem certeza de que deseja sair? Será preciso entrar novamente para continuar.</p>
+      <div class="fc-sair-acoes"><button type="button" data-nao>Cancelar</button><button type="button" class="fc-sair-ok" data-sim>Sim, sair</button></div></div>`;
+    const fechar = () => { ov.remove(); document.removeEventListener("keydown", tecla, true); if (anterior && anterior.focus) anterior.focus(); };
+    const tecla = (e) => {
+      if (e.key === "Escape") { e.preventDefault(); fechar(); }
+      else if (e.key === "Tab") {
+        const bs = [...ov.querySelectorAll("button")];
+        const i = bs.indexOf(document.activeElement);
+        e.preventDefault();
+        bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+      }
+    };
+    ov.addEventListener("click", (e) => { if (e.target === ov) fechar(); });
+    ov.querySelector("[data-nao]").addEventListener("click", fechar);
+    ov.querySelector("[data-sim]").addEventListener("click", sairAgora);
+    document.addEventListener("keydown", tecla, true);
+    document.body.appendChild(ov);
+    ov.querySelector("[data-nao]").focus();
+  }
   const paginaInicial = () => (perfil() === "gerente" ? "dashboard.html" : "nova-venda.html");
 
   function pode(acao) { return perfil() === "gerente" || !ACOES_GERENTE.includes(acao); }

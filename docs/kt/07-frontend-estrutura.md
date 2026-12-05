@@ -75,7 +75,7 @@ Os services traduzem códigos de erro da API em mensagens simples para o usuári
 4. Toda página interna carrega `js/shared/auth.js` **no `<head>`**, antes de qualquer outro script. Ele:
    - manda para o login quem não tem token ou cujo token venceu (a validade é lida do próprio JWT);
    - manda para `sem-permissao.html` quem abre uma página que o perfil não pode usar (lista `PAGINAS_GERENTE`);
-   - preenche nome e perfil no menu lateral, esconde do menu os itens proibidos e cria o botão "Sair do sistema".
+   - preenche nome e perfil no menu lateral, esconde do menu os itens proibidos e cria o botão "Sair do sistema", que abre um modal de confirmação antes de encerrar a sessão.
 5. `ADMIN` é tratado como **gerente**; qualquer outro perfil, como **funcionário**. `FC.auth.pode("limite")` e o atributo `data-somente="gerente"` escondem botões que só o gerente usa.
 6. **Esconder não é proteger.** Quem decide é sempre o back-end (403). O front só evita mostrar o que não funciona.
 

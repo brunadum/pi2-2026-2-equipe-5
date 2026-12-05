@@ -28,14 +28,14 @@ Perfis: **G** = gerente (`ADMIN`), **F** = funcionário (`COMUM`). "G (F por có
 | Detalhes do cliente (`cliente-detalhes.html`) | G, F | `GET/PUT/DELETE /clientes/{id}`, `GET /clientes/{id}/saldo`, `/historico`, `/parcelas`, `GET /vendas` (itens da venda), `POST /pagamentos`, `PUT /clientes/{id}/limite`, `GET /auditoria?operacao=alteracao_limite`, `PUT /clientes/{id}/credito/bloqueio`, `POST /pagamentos/{id_parcela}/desconto`, `POST /vendas/{id}/cancelar`, `POST /pagamentos/{id}/estornar`, `GET /configuracoes/codigo-gerente`, `POST /autorizacoes/gerente` | RF04, RF06, RF10, RF13 |
 | Limite de crédito (`cliente-limite.html`) | G | `GET /clientes` (busca), `GET /clientes/{id}`, `GET /clientes/{id}/saldo`, `PUT /clientes/{id}/limite`, `GET /auditoria?operacao=alteracao_limite` (histórico de alterações), `GET /excecoes?status=pendente`, `POST /excecoes/{id}/aprovar` e `/negar` | RF06, RF07 |
 | Nova venda (`nova-venda.html`) | G, F | `GET /clientes`, `GET /clientes/{id}/saldo`, `GET /produtos`, `POST /produtos`, `PUT /produtos/{id}`, `POST /vendas`, `GET /vendas`, `GET /vendas/{id}/comprovante` | RF01, RF02, RF03, RF04, RF07 (venda recusada gera exceção) |
-| Registrar pagamento (`registrar-pagamento.html`) | G, F | `GET /clientes` (busca), `GET /clientes/{id}/parcelas`, `POST /pagamentos`, `GET /pagamentos/{id}/comprovante` | RF05, RF10 |
+| Registrar pagamento (`registrar-pagamento.html`) | G, F | `GET /clientes` (busca), `GET /clientes/{id}/parcelas`, `POST /pagamentos`, `GET /pagamentos/{id}/comprovante`. Uma baixa que paga várias parcelas gera um único comprovante (`pag-14+15+16+17`) | RF05, RF10 |
 | Comprovante de venda (`comprovante-venda.html`) | G, F | `GET /vendas/{id}/comprovante` | RF01 |
-| Comprovante de pagamento (`comprovante-pagamento.html`) | G, F | `GET /pagamentos/{id}/comprovante` | RF05 |
+| Comprovante de pagamento (`comprovante-pagamento.html`) | G, F | `GET /pagamentos/{id}/comprovante` (aceita vários recebimentos juntos, `?id=pag-14+15`, e soma tudo em um documento) | RF05 |
 | Comprovante físico (`comprovante-fisico.html`) | G, F | `POST /comprovantes-fisicos`, `GET /vendas` (vendas do dia, opcional). Rota nova, ainda sem back-end | Pedido do cliente (complementa RF01) |
 | Relatórios (`relatorios-dashboard.html`) | G | `GET /dashboard/`, `GET /relatorios/{tipo}`, `GET /relatorios/{tipo}/exportar`, `GET /clientes`, `/vendas`, `/pagamentos` | RF12 |
 | Consulta de relatórios (`relatorios-consulta.html`) | G | `GET /relatorios/{vendas,pagamentos,clientes,inadimplencia,financeiro}` e `/exportar`, `GET /clientes`, `GET /comprovantes-fisicos` e `/{id}/arquivo`; abre `comprovante-venda.html` e `comprovante-pagamento.html` | RF12, RF01, RF05 |
 | Configurações (`configuracoes.html`) | G | `GET/PUT /configuracoes/`, `GET/PUT /configuracoes/codigo-gerente` | RF10, RF08 |
-| Usuários (`usuarios.html`) | G | `GET/POST /usuarios`, `PUT /usuarios/{id}` (editar, inativar, reativar), `POST /autorizacoes/gerente` | RF08 |
+| Usuários (`usuarios.html`) | G | `GET/POST /usuarios`, `PUT /usuarios/{id}` (editar, inativar, reativar), `DELETE /usuarios/{id}` (excluir; recusa com 409 se o usuário tem histórico), `POST /autorizacoes/gerente` | RF08 |
 | Histórico de auditoria (`auditoria.html`) | G | `GET /auditoria`, `GET /usuarios` (nome de quem agiu) | RF11 |
 | Sem permissão (`sem-permissao.html`) | G, F | nenhuma | RNF01 |
 | Erro 404 (`404.html`) | todos | nenhuma | RNF04 |
