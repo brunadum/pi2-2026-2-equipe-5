@@ -28,7 +28,7 @@ class DocumentacaoTests(SimpleTestCase):
                 if metodo in ('post', 'put', 'patch'):
                     self.assertIn('requestBody', operacao)
         self.assertEqual(len(ids), len(set(ids)))
-        self.assertEqual(len(ids), 50)
+        self.assertEqual(len(ids), 53)
         self.assertNotIn('/auth/login', schema['paths'])
         self.assertIn('/excecoes', schema['paths'])
 

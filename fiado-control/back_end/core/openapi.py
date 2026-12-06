@@ -518,6 +518,51 @@ for decisao, titulo, efeito in (
                   'Cada solicitação é decidida uma vez. Decisão e auditoria (excecao_aprovada/excecao_negada) são atômicas.')}
     PATHS[f'/excecoes/{{id_excecao}}/{decisao}']['put']['requestBody']['required'] = False
 
+# Comprovante físico: via em papel da venda, em foto ou PDF (#116). O arquivo fica no Supabase Storage.
+SCHEMAS['ComprovanteFisico'] = objeto({
+    'id_comprovante_fisico': ID, 'data_venda': DATA, 'id_venda': {**ID, 'nullable': True},
+    'nome_cliente': {**TEXTO, 'nullable': True}, 'nome_arquivo': TEXTO,
+    'tipo_arquivo': {'type': 'string', 'enum': ['image/jpeg', 'image/png', 'image/webp', 'image/heic',
+                                                'image/heif', 'application/pdf']},
+    'tamanho': ID, 'criado_em': {'type': 'string', 'format': 'date-time'}})
+SCHEMAS['ComprovanteFisicoEntrada'] = objeto({
+    'arquivo': {'type': 'string', 'format': 'binary', 'description': 'JPG, PNG, WEBP, HEIC ou PDF, até 10 MB.'},
+    'data_venda': {**DATA, 'description': 'Data da venda a que o papel se refere; não pode ser futura.'},
+    'id_venda': {**ID, 'description': 'Opcional. Deve ser uma venda aprovada existente.'}},
+    ['arquivo', 'data_venda'])
+PATHS['/comprovantes-fisicos'] = {
+    'post': operacao(
+        'anexarComprovanteFisico', 'Anexar comprovante físico', 'RF01', ref('ComprovanteFisico'),
+        entrada='ComprovanteFisicoEntrada', autenticada=True, status='201',
+        erros=[(400, 'campo_invalido: arquivo ausente, data inválida ou futura, id_venda inválido'),
+               *AUTENTICADA_BASE, (403, 'acesso_negado'), (404, 'venda_nao_encontrada'),
+               (413, 'arquivo_muito_grande: acima de 10 MB'),
+               (415, 'formato_nao_aceito: o tipo é decidido pelo conteúdo do arquivo'),
+               (422, 'venda_nao_aprovada: rejeitada, cancelada ou pendente'),
+               (503, 'armazenamento_indisponivel')],
+        descricao='Gerente ou funcionário ativos. Envie multipart/form-data. O arquivo vai para um bucket '
+                  'privado do Supabase Storage e o banco guarda só os metadados e o caminho. A operação é '
+                  'auditada como anexo_comprovante_fisico, na mesma transação do registro.'),
+    'get': operacao(
+        'listarComprovantesFisicos', 'Listar comprovantes físicos', 'RF01', lista(ref('ComprovanteFisico')),
+        autenticada=True, parametros=[parametro('data_inicio', DATA), parametro('data_fim', DATA)],
+        erros=[(400, 'campo_invalido: data inválida'), *ERROS_GERENTE],
+        descricao='Somente gerente. Filtra pela data da venda; mais recentes primeiro.')}
+PATHS['/comprovantes-fisicos']['post']['requestBody']['content'] = {
+    'multipart/form-data': {'schema': ref('ComprovanteFisicoEntrada')}}
+PATHS['/comprovantes-fisicos/{id_comprovante}/arquivo'] = {'get': operacao(
+    'baixarComprovanteFisico', 'Baixar o arquivo do comprovante físico', 'RF01', ref('Erro'), autenticada=True,
+    parametros=[{'name': 'id_comprovante', 'in': 'path', 'required': True, 'schema': ID}],
+    erros=[(400, 'campo_invalido'), *ERROS_GERENTE, (404, 'comprovante_nao_encontrado'),
+           (503, 'armazenamento_indisponivel')],
+    descricao='Somente gerente. Devolve o arquivo original com o Content-Type correto. A API repassa o '
+              'conteúdo: o bucket é privado e o navegador nunca recebe link nem chave do armazenamento.')}
+PATHS['/comprovantes-fisicos/{id_comprovante}/arquivo']['get']['responses']['200'] = {
+    'description': 'O arquivo enviado',
+    'content': {tipo: {'schema': {'type': 'string', 'format': 'binary'}}
+                for tipo in ('image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif',
+                             'application/pdf')}}
+
 # Itens da venda e endereço do cliente (#106).
 ITEM_VENDA = objeto({'id_item': ID, 'nome_produto': TEXTO, 'quantidade': ID,
                      'preco_unitario': VALOR, 'subtotal': VALOR})
