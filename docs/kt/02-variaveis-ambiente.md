@@ -420,3 +420,16 @@ Essas recomendações representam melhorias futuras e não alterações já impl
 - [Anterior: Instalação do zero](01-instalacao.md)
 - [Próximo: Integração contínua](03-ci.md)
 - [Senhas e chaves](06-senhas-chaves.md)
+
+## 5. Armazenamento dos comprovantes físicos
+
+| Variável | Exemplo | Finalidade |
+|---|---|---|
+| SUPABASE_URL | `https://<projeto>.supabase.co` | Endereço do projeto no Supabase. Precisa começar com `https://`. |
+| SUPABASE_SERVICE_KEY | (chave de serviço) | Chave usada pela API para gravar e ler os arquivos. Dá acesso total ao projeto. |
+| SUPABASE_BUCKET | nome do bucket privado | Bucket onde ficam as fotos e PDFs dos comprovantes. |
+
+- Configure as três no Render (variáveis de ambiente do serviço). Elas **não** vão para o Git nem para o front-end.
+- O bucket deve ser **privado**. A API repassa o arquivo ao gerente; o navegador nunca recebe link nem chave.
+- Sem as três variáveis, `POST /api/comprovantes-fisicos` e o download respondem `503 armazenamento_indisponivel`; o restante do sistema continua funcionando.
+- Os testes automáticos não usam o Supabase (usam um armazenamento falso).

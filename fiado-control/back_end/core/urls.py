@@ -4,13 +4,17 @@ from . import views
 from . import credito
 from . import documentacao
 from . import auditoria, codigo_gerente, configuracoes, excecoes, relatorios, produtos, descontos, operacoes_financeiras, usuarios
-from . import comprovantes
+from . import comprovantes, comprovantes_fisicos
 
 urlpatterns = [
     path("pagamentos/<str:id_pagamento>/comprovante", comprovantes.comprovante_pagamento),
     path("pagamentos/<str:id_pagamento>/comprovante/", comprovantes.comprovante_pagamento),
     path("vendas/<str:id_venda>/comprovante", comprovantes.comprovante_venda),
     path("vendas/<str:id_venda>/comprovante/", comprovantes.comprovante_venda),
+    path('comprovantes-fisicos', comprovantes_fisicos.comprovantes),
+    path('comprovantes-fisicos/', comprovantes_fisicos.comprovantes),
+    path('comprovantes-fisicos/<str:id_comprovante>/arquivo', comprovantes_fisicos.arquivo),
+    path('comprovantes-fisicos/<str:id_comprovante>/arquivo/', comprovantes_fisicos.arquivo),
     path('excecoes', excecoes.listar),
     path('excecoes/', excecoes.listar),
     path('excecoes/<str:id_excecao>/aprovar', excecoes.decidir, {'decisao': 'aprovar'}),

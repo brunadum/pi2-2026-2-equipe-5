@@ -9,7 +9,7 @@ Os testes do backend (Django) ficam em `fiado-control/back_end/core/`. Os testes
 - Os testes precisam de um **PostgreSQL de verdade**. Eles não usam banco em memória.
 - O Django cria um banco separado chamado `test_<DB_NAME>` (por padrão, `test_fiadocontrol`), roda os testes nele e o apaga no fim. **Os dados do banco de desenvolvimento não são tocados.**
 - O usuário do banco precisa de permissão para criar bancos. O usuário `admin` do Docker já tem.
-- A suíte completa tem **230 testes** e leva cerca de **1 minuto e meio**.
+- A suíte completa tem **249 testes** e leva cerca de **1 minuto e meio**.
 
 ## 2. Pré-requisitos
 
@@ -104,11 +104,11 @@ Nunca coloque o endereço do banco de produção (Supabase) nessas variáveis.
 Resultado esperado, depois de cerca de 90 segundos:
 
 ```text
-Ran 230 tests in 92.361s
+Ran 249 tests in 94.472s
 
 OK
 Destroying test database for alias 'default'...
-Found 230 test(s).
+Found 249 test(s).
 System check identified no issues (0 silenced).
 ```
 
@@ -138,6 +138,7 @@ Para ver o nome de cada teste enquanto roda, acrescente `-v 2`.
 | `tests.py` | Clientes, vendas, pagamentos, dashboard, regras RN01 a RN03 e validações de entrada. Também prepara o banco de teste usado por vários outros arquivos |
 | `test_credito.py` | Limite e bloqueio de crédito, auditoria e contrato das respostas |
 | `test_excecoes.py` | Exceções de crédito (RF07) |
+| `test_comprovantes_fisicos.py` | Comprovante físico (foto/PDF da venda), com o Supabase Storage trocado por um armazenamento falso |
 | `test_codigo_gerente_auditoria.py` | Código do gerente e consulta da auditoria |
 | `test_cancelamento_estorno.py` | Cancelamento de venda e estorno de pagamento |
 | `test_configuracoes_tela.py`, `test_financeiro_sprint5.py` | Configurações de cobrança, juros e multa, descontos, relatórios e catálogo |
