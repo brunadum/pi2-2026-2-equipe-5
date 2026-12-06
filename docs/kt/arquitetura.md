@@ -64,7 +64,7 @@ Passo a passo:
 |---|---|
 | `fiado-control/back_end/config/` | Projeto Django: `settings.py` (banco, CORS, middlewares, `SECRET_KEY` via variáveis de ambiente), `urls.py` (raiz), `wsgi.py`/`asgi.py` |
 | `fiado-control/back_end/core/` | Aplicação única com todas as rotas, regras e testes |
-| `core/migrations/` | Migrações `RunSQL`, numeradas de `0001` a `0011` |
+| `core/migrations/` | Migrações `RunSQL`, numeradas de `0001` a `0012` |
 | `core/management/commands/seed.py` | Comando `python manage.py seed`, que carrega dados sintéticos (só no ambiente local) |
 | `core/templates/core/swagger.html` | Página do Swagger UI servida em `/api/docs/` |
 | `init-scripts/01-schema.sql` | Estrutura completa do banco para uma instalação nova |
@@ -87,6 +87,7 @@ Passo a passo:
 | `descontos.py` | Desconto em parcela (RF10/RN03/RN04) | `/pagamentos/{id_parcela}/desconto` |
 | `operacoes_financeiras.py` | Cancelamento de venda (RF13) e estorno de pagamento (RF14) | `/vendas/{id}/cancelar`, `/pagamentos/{id}/estornar` |
 | `comprovantes.py` | Comprovantes de venda e de pagamento | `/vendas/{id}/comprovante`, `/pagamentos/{id}/comprovante` |
+| `comprovantes_fisicos.py` e `armazenamento.py` | Via em papel da venda (foto ou PDF), guardada no Supabase Storage | `/comprovantes-fisicos`, `/comprovantes-fisicos/{id}/arquivo` |
 | `relatorios.py` | Dashboard financeiro (RF09) e relatórios com exportação (RF12) | `/dashboard`, `/relatorios/{tipo}`, `/relatorios/{tipo}/exportar` |
 | `usuarios.py` | Gestão de usuários e perfis (RF08) | `/usuarios`, `/usuarios/{id}` |
 | `produtos.py` | Catálogo de produtos usado na venda | `/produtos`, `/produtos/{id}` |

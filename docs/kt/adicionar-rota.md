@@ -40,8 +40,8 @@ Se a rota só usa tabelas que já existem, pule para o passo 3.
 
 O projeto usa **SQL puro** e modelos `managed=False`. O Django não cria tabelas sozinho: cada mudança é uma migração com `RunSQL` e SQL **idempotente** (`IF NOT EXISTS`), para poder rodar mais de uma vez sem erro.
 
-1. Veja o número da última migração em `core/migrations/` (hoje é `0011_endereco_cliente_venda_item.py`; a próxima é `0012`).
-2. Crie `core/migrations/0012_<assunto>.py` neste formato (é o da tabela `excecao_venda`, `0010_excecao_venda.py`):
+1. Veja o número da última migração em `core/migrations/` (hoje é `0012_comprovante_fisico.py`; a próxima é `0013`).
+2. Crie `core/migrations/0013_<assunto>.py` neste formato (é o da tabela `excecao_venda`, `0010_excecao_venda.py`):
 
 ```python
 from django.db import migrations
@@ -60,7 +60,7 @@ CREATE INDEX IF NOT EXISTS idx_excecao_venda_status ON excecao_venda(status);
 
 
 class Migration(migrations.Migration):
-    dependencies = [('core', '0011_endereco_cliente_venda_item')]
+    dependencies = [('core', '0012_comprovante_fisico')]
     operations = [migrations.RunSQL(SCHEMA_SQL, migrations.RunSQL.noop)]
 ```
 
@@ -70,9 +70,9 @@ class Migration(migrations.Migration):
 
 ```python
 cursor.execute(import_module('core.migrations.0010_excecao_venda').SCHEMA_SQL)
-cursor.execute(import_module('core.migrations.0011_endereco_cliente_venda_item').SCHEMA_SQL)
+cursor.execute(import_module('core.migrations.0012_comprovante_fisico').SCHEMA_SQL)
 # nova:
-cursor.execute(import_module('core.migrations.0012_<assunto>').SCHEMA_SQL)
+cursor.execute(import_module('core.migrations.0013_<assunto>').SCHEMA_SQL)
 ```
 
    Esquecer isso gera erros como `relation "..." does not exist` ou `column "..." does not exist` em dezenas de testes. Foi o que aconteceu com a migração 0011.
@@ -275,13 +275,13 @@ Este arquivo guarda a contagem de operações da API. Toda operação nova (cada
 
 ```python
 self.assertEqual(len(ids), len(set(ids)))   # operationId sem repetição
-self.assertEqual(len(ids), 50)              # <-- número total de operações documentadas
+self.assertEqual(len(ids), 53)              # <-- número total de operações documentadas
 ```
 
 Como atualizar:
 
 1. Conte quantas operações você acrescentou. A rota `PUT /excecoes/{id}/aprovar` conta 1, e `negar` conta mais 1. Uma rota com `GET` e `POST` na mesma URL conta 2.
-2. Some ao número atual e troque o `50` em `core/test_documentacao.py` (procure por `len(ids)`). Se você acrescentou 2 operações, o valor passa a ser `52`.
+2. Some ao número atual e troque o `53` em `core/test_documentacao.py` (procure por `len(ids)`; confira o número atual no arquivo antes de somar). Se você acrescentou 2 operações, o valor passa a ser `55`.
 3. Rode `manage.py test core.test_documentacao --noinput`.
 
 O que cada teste do arquivo protege:
@@ -296,7 +296,7 @@ Mensagens típicas e o que fazer:
 
 | Mensagem | Causa |
 |---|---|
-| `AssertionError: 51 != 50` | O primeiro número é o de operações que a API tem agora; o segundo é o valor escrito no teste. Troque o valor do teste pelo primeiro, depois de conferir que ele é o esperado (e não um `operationId` duplicado ou uma entrada esquecida) |
+| `AssertionError: 54 != 53` | O primeiro número é o de operações que a API tem agora; o segundo é o valor escrito no teste. Troque o valor do teste pelo primeiro, depois de conferir que ele é o esperado (e não um `operationId` duplicado ou uma entrada esquecida) |
 | `AssertionError: {'/seu/caminho'} != set()` | Rota em `urls.py` sem entrada em `PATHS`, ou `{id}` escrito com outro nome |
 | `Resolver404` | Rota documentada em `PATHS` que não existe em `urls.py` |
 | `jsonschema ... is not valid` | Schema mal formado, por exemplo `required` citando um campo que não está em `properties` |
