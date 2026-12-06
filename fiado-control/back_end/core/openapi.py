@@ -168,8 +168,8 @@ INTEGRACAO = ('O middleware JWT valida a assinatura e expiração do Bearer e de
               'core.models.Usuario. ADMIN equivale a gerente e COMUM a funcionário; '
               'os nomes gerente/funcionario também são aceitos na tabela perfil. '
               'A identidade, situação ativa e perfil são conferidos no banco a cada requisição.')
-LEGADO = ('Operação existente. A proteção global por Bearer/perfil prevista no contrato '
-          'ainda depende de Backend 1/3 (#60); esta versão não aplica essa proteção à rota legada.')
+LEGADO = ('Operação existente. Exige login (Bearer) de gerente ou funcionário ativo: sem token válido '
+          'responde 401 nao_autenticado.')
 
 PATHS = {
     '/clientes': {
@@ -617,6 +617,14 @@ PATHS['/pagamentos/{id_pagamento}/comprovante'] = {'get': operacao(
                  'description': 'Identificador do recebimento (id_pagamento de POST /pagamentos), não da parcela.'}],
     erros=[*ERROS_COMPROVANTE, (404, 'pagamento_nao_encontrado (inexistente ou estornado) ou parcela_nao_encontrada')],
     descricao='Gerente ou funcionário ativos. Saldo restante do cliente calculado no momento da consulta.')}
+
+# Nenhuma rota de /api/ responde sem login, exceto o login e a documentação (core.middleware.
+# ExigirAutenticacaoMiddleware). As rotas antigas não declaravam isso; o contrato passa a declarar.
+for _caminho in PATHS.values():
+    for _op in _caminho.values():
+        if LEGADO in _op['description']:
+            _op['security'] = [{'bearerAuth': []}]
+            _op['responses'].setdefault('401', resposta(ref('Erro'), 'nao_autenticado'))
 
 SCHEMA = {
     'openapi': '3.0.3',

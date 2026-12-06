@@ -45,7 +45,8 @@ Passo a passo:
 1. **Entrada.** A requisição chega ao Django por `config/wsgi.py`. `config/urls.py` envia tudo que começa com `api/` para `core/urls.py`.
 2. **Middlewares**, na ordem de `MIDDLEWARE` em `config/settings.py`:
    - `corsheaders.middleware.CorsMiddleware`: responde o *preflight* do navegador. Cabeçalhos próprios, como `X-Autorizacao-Gerente`, precisam estar em `CORS_ALLOW_HEADERS`.
-   - `core.middleware.JWTAuthenticationMiddleware`: lê `Authorization: Bearer <token>`, valida o JWT (HS256, assinado com `SECRET_KEY`) e coloca em `request.usuario` o `Usuario` ativo. Se o token faltar ou for inválido, `request.usuario` fica `None`. O middleware **não bloqueia** nada: quem decide é a view.
+   - `core.middleware.JWTAuthenticationMiddleware`: lê `Authorization: Bearer <token>`, valida o JWT (HS256, assinado com `SECRET_KEY`) e coloca em `request.usuario` o `Usuario` ativo. Se o token faltar ou for inválido, `request.usuario` fica `None`. Esse middleware só identifica o usuário; quem bloqueia a falta de login é o `ExigirAutenticacaoMiddleware` (abaixo) e quem decide o perfil é a view.
+   - `core.middleware.ExigirAutenticacaoMiddleware`: nega por padrão. Sem usuário autenticado, responde 401 `nao_autenticado` em qualquer rota de `/api/`, exceto login, `/api/docs/` e `/api/openapi.json`. Roda em `process_view`, depois dos outros middlewares.
 3. **Roteamento.** `core/urls.py` liga cada caminho a uma função. Toda rota existe com e sem a barra final. Rotas fixas vêm antes das rotas com parâmetro, porque o Django usa a primeira que casar.
 4. **View.** A função da rota:
    1. confere o método HTTP e devolve 405 `metodo_nao_permitido` se não for o esperado;
@@ -75,7 +76,7 @@ Passo a passo:
 | Módulo | Responsabilidade | Rotas |
 |---|---|---|
 | `views.py` | Helpers compartilhados (`_json`, `_erro`, `_ler_json`, `_buscar_cliente`, `_somar_meses`), cadastro e edição de clientes, vendas, pagamentos e login | `/clientes`, `/clientes/{id}`, `/clientes/{id}/saldo`, `/parcelas`, `/historico`, `/vendas`, `/pagamentos`, `/dashboard`, `/login/` |
-| `middleware.py` | Autenticação JWT: define `request.usuario` | — |
+| `middleware.py` | Autenticação JWT (`request.usuario`) e exigência de login em todas as rotas | — |
 | `models.py` | Models `managed = False`. `Usuario.perfil` converte o perfil do banco (`ADMIN`/`COMUM`) em `gerente`/`funcionario` | — |
 | `validacoes.py` | Validações sem acesso ao banco: CPF, telefone, datas ISO, campos obrigatórios | — |
 | `financeiro.py` | Cálculo único de parcelas: principal, juros, multa, valor atualizado e status (`consultar_parcelas`), além de `validar_valor` e `identificador` | — |
@@ -120,7 +121,7 @@ Arquivos legados, que nenhuma rota usa:
 
 **Código do gerente.** Um funcionário que precisa de uma operação restrita pede ao gerente que digite o código de 6 dígitos. O frontend chama `POST /api/autorizacoes/gerente` e recebe um token de 120 s, que envia em `X-Autorizacao-Gerente` na operação seguinte.
 
-Rotas antigas de `views.py` (`GET/POST /clientes`, `POST /vendas`, `POST /pagamentos`) ainda aceitam chamadas sem token. Nelas, `request.usuario` é usado quando existe. Quando não existe, o usuário gravado vem de `_obter_usuario_padrao`. O Swagger marca essas rotas como "operação existente".
+Toda rota de `/api/` exige login: o `ExigirAutenticacaoMiddleware` devolve **401** `nao_autenticado` quando não há token válido, antes de chegar na view. Só `POST /api/login/`, `/api/docs/` e `/api/openapi.json` são públicos (lista `ROTAS_PUBLICAS` em `core/middleware.py`). Uma rota nova já nasce protegida; o perfil continua sendo conferido em cada rota por `_acesso`.
 
 ## 5. Auditoria
 

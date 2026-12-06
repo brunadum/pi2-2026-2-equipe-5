@@ -39,6 +39,6 @@ Confira as operações pelo Swagger ou Postman com um JWT de gerente. Configura�
 
 ## Antes de operar com dados reais
 
-As novas rotas financeiras possuem autenticação e autorização, mas ainda existem endpoints legados sem proteção global, conforme a issue #60. A equipe precisa concluir essa proteção e validar as funcionalidades restantes com o cliente antes da liberação operacional. A configuração atual do Compose utiliza o servidor de desenvolvimento Django; uma implantação definitiva também precisa de servidor WSGI/ASGI, `DEBUG=False`, chave própria, contas individuais e rotina de backup/restauração.
+Todas as rotas de `/api/` exigem login (exceto login e documentação), e as rotas financeiras também conferem o perfil. A equipe precisa validar as funcionalidades restantes com o cliente antes da liberação operacional. A configuração atual do Compose utiliza o servidor de desenvolvimento Django; uma implantação definitiva também precisa de servidor WSGI/ASGI, `DEBUG=False`, chave própria, contas individuais e rotina de backup/restauração.
 
 Se o acesso for feito por outros computadores, o endereço/IP deve entrar em `ALLOWED_HOSTS` no `.env`. A configuração original do frontend aponta para localhost:8001 e precisa ser ajustada pela equipe responsável se o navegador estiver em outro computador. O escopo desta configuração é execução local; domínio público, TLS e exposição pela internet dependem da forma de hospedagem que a equipe escolher.
