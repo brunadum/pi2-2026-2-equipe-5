@@ -125,6 +125,17 @@ Este documento diz **onde está cada regra de negócio** do Fiado Control: o arq
 | A auditoria é gravada na mesma transação; se ela falhar, a alteração é desfeita | `configuracoes.py` → `auditar`; `credito.py` → `_auditar` | `test_credito.py::AlteracaoCreditoTests::test_falha_de_auditoria_desfaz_limite`; `test_financeiro_sprint5.py::DescontosTests::test_falha_da_auditoria_desfaz_desconto` |
 | A consulta junta as duas trilhas, da mais recente à mais antiga; só o gerente consulta | `auditoria.py` → `listar` | `test_codigo_gerente_auditoria.py::AuditoriaTests::test_reune_as_duas_trilhas_do_mais_recente_ao_mais_antigo`, `test_acesso_e_metodos` |
 
+## 12. Comprovante físico (RF01)
+
+| Regra | Arquivo e função | Teste |
+|---|---|---|
+| O tipo do arquivo vem do conteúdo (JPG, PNG, WEBP, HEIC, PDF), não do nome; outro conteúdo é recusado (415) | `comprovantes_fisicos.py` → `tipo_pelo_conteudo` | `test_comprovantes_fisicos.py::ComprovantesFisicosTests::test_tipo_vem_do_conteudo_e_nao_do_nome` |
+| Arquivo acima de 10 MB (413), vazio ou ausente (400) é recusado | `comprovantes_fisicos.py` → `_anexar` | `test_arquivo_grande_vazio_ou_ausente_e_recusado` |
+| Com `id_venda`, a venda precisa existir (404) e estar aprovada (422) | `comprovantes_fisicos.py` → `_anexar` | `test_venda_rejeitada_ou_cancelada_recusa`, `test_data_e_venda_invalidas` |
+| Funcionário anexa; só o gerente lista e baixa | `comprovantes_fisicos.py` → `_anexar`, `_listar`, `arquivo` | `test_funcionario_anexa_mas_nao_lista_nem_baixa` |
+| O arquivo fica no bucket privado; se o banco falhar, o arquivo é apagado; sem armazenamento, nada é gravado (503) | `comprovantes_fisicos.py` → `_anexar`; `armazenamento.py` | `test_falha_no_banco_remove_o_arquivo_enviado`, `test_armazenamento_fora_do_ar_nao_grava_registro` |
+| O anexo é auditado (`anexo_comprovante_fisico`) na mesma transação | `comprovantes_fisicos.py` → `_anexar` | `test_anexar_sem_venda_guarda_no_bucket_e_audita` |
+
 ## Regras ainda sem teste
 
 - Recusa de exclusão de cliente com dívida (`cliente_com_divida`, `views.py` → `cliente_detalhe`).
