@@ -88,7 +88,7 @@
           </div>
         </div>
         <button class="btn btn-primary" id="btn-exportar" type="button" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Exportar CSV
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span id="btn-exportar-texto">Exportar CSV</span>
         </button>
       </header>
 
@@ -109,7 +109,18 @@
         <button type="button" role="tab" class="rel-tipo" data-tipo="financeiro" aria-selected="false">
           <strong>Situação financeira</strong><small>Indicadores do período</small>
         </button>
+        <button type="button" role="tab" class="rel-tipo" data-tipo="comprovantes_venda" aria-selected="false">
+          <strong>Comprovantes de venda</strong><small>Abrir ou baixar o PDF</small>
+        </button>
+        <button type="button" role="tab" class="rel-tipo" data-tipo="comprovantes_pagamento" aria-selected="false">
+          <strong>Comprovantes de pagamento</strong><small>Baixas e recebimentos</small>
+        </button>
+        <button type="button" role="tab" class="rel-tipo" data-tipo="comprovantes_fisicos" aria-selected="false">
+          <strong>Comprovantes físicos</strong><small>Fotos e PDFs da loja</small>
+        </button>
       </div>
+
+      <div class="notice" id="aviso-local" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></svg><span id="aviso-local-texto"></span></div>
 
       <!-- 2. Filtros -->
       <section class="panel" aria-labelledby="filtros-titulo">
@@ -194,6 +205,9 @@
   <script src="../js/shared/ui.js"></script>
   <script src="../js/services/api.js"></script>
   <script src="../js/services/relatorios.js"></script>
+  <script src="../js/services/comprovantes.js"></script>
+  <script src="../js/utils/zip.js"></script>
+  <script src="../js/services/comprovantes-fisicos.js"></script>
   <script src="../js/pages/relatorios-consulta.js"></script>
 </body>
 </html>

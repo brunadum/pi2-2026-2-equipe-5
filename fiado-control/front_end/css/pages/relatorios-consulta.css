@@ -1,7 +1,7 @@
 /* Tela Consulta de Relatórios (RF12). Usa os componentes de css/components.css. */
 
 /* ---------- abas de tipo de relatório ---------- */
-.rel-tipos { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+.rel-tipos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
 .rel-tipo {
   display: grid; gap: 3px; padding: 12px 14px; text-align: left;
   color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 12px;
@@ -64,3 +64,9 @@
   .rel-filtros { grid-template-columns: 1fr; }
   .rel-botoes .btn { flex: 1; }
 }
+
+/* ---------- ações por linha (comprovantes) ---------- */
+.rel-acoes { display: inline-flex; gap: 14px; justify-content: flex-end; white-space: nowrap; }
+.rel-acoes button { padding: 0; border: 0; background: none; color: var(--blue); font-size: 13px; font-weight: 600; cursor: pointer; }
+.rel-acoes button:hover { text-decoration: underline; }
+.rel-acoes button:disabled { opacity: .5; cursor: wait; }

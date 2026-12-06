@@ -93,3 +93,6 @@
   .busca-linha .btn { width: 100%; }
   .acoes-form { grid-template-columns: 1fr; }
 }
+#painel-resultado .acoes-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+#painel-resultado .acoes-form .btn { min-width: 0; }
+#painel-resultado .acoes-form .btn { white-space: normal; line-height: 1.2; text-align: center; }

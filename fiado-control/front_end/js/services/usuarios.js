@@ -5,6 +5,7 @@
 // GET  /usuarios
 // POST /usuarios
 // PUT  /usuarios/{id}
+// DELETE /usuarios/{id}  (só para quem não tem histórico; senão 409 e a tela sugere inativar)
 
 (function () {
   const FC = (window.FC = window.FC || {});
@@ -118,6 +119,9 @@
     inativar: (id) => alterarSituacao(id, false),
 
     reativar: (id) => alterarSituacao(id, true),
+
+    excluir: (id) =>
+      request(`/usuarios/${encodeURIComponent(id)}`, { method: "DELETE" }),
 
     aviso: () => "",
   };

@@ -25,6 +25,9 @@ Esta documentação tem como finalidade facilitar a transferência de conhecimen
 | [Arquitetura do backend](arquitetura.md) | Fluxo de uma requisição, módulos, autenticação, perfis e auditoria. |
 | [Regras de negócio no código](regras-no-codigo.md) | Arquivo, função e teste de cada regra de negócio. |
 | [Testes do backend](testes-backend.md) | Como rodar a suíte de testes a partir de um clone novo. |
+| [07 — Front-end: estrutura](07-frontend-estrutura.md) | Pastas, camada de acesso à API, autenticação e como adicionar uma tela. |
+| [08 — Front-end: telas](08-frontend-telas.md) | Cada tela com a rota que consome, o perfil que acessa e o RF que atende. |
+| [09 — Front-end: conferência por perfil](09-frontend-conferencia-perfis.md) | Lista de verificação da interface com gerente e funcionário. |
 
 ## Boas práticas
 

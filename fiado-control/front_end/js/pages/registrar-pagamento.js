@@ -684,21 +684,23 @@
 
   el.form.addEventListener("submit", enviar);
 
+  // Uma baixa gera um único comprovante, mesmo quando paga várias parcelas de uma vez.
   function gerarReferencias(pagamentos) {
-    return pagamentos.map((p) => {
-      const id = p.resposta?.id_pagamento;
+    const ids = pagamentos.map((p) => p.resposta?.id_pagamento);
 
-      const ref = FC.comprovantes.salvar({
-        id: `pag-${id ?? ""}`,
-        tipo: "pagamento",
-      });
-
-      return {
-        ...ref,
-        numero: id,
-        valor: p.valor,
-      };
+    const ref = FC.comprovantes.salvar({
+      id: `pag-${ids.join("+")}`,
+      tipo: "pagamento",
     });
+
+    return [
+      {
+        ...ref,
+        numero: ids[0],
+        valor: pagamentos.reduce((t, p) => t + p.valor, 0),
+        parcelas: pagamentos.length,
+      },
+    ];
   }
 
   async function concluir(
@@ -814,9 +816,7 @@
           "btn btn-primary btn-sm btn-block";
 
         verComp.textContent =
-          refs.length === 1
-            ? "Ver / imprimir comprovante"
-            : `Comprovante #${ref.numero} — ${moeda(ref.valor)}`;
+          "Ver / imprimir comprovante";
 
         verComp.addEventListener(
           "click",
@@ -830,11 +830,9 @@
       }
 
       el.subtitulo.textContent =
-        refs.length === 1
-          ? "A baixa foi registrada e o comprovante está disponível para consulta."
-          : "A baixa foi registrada. Cada recebimento possui seu próprio comprovante.";
+        "A baixa foi registrada e o comprovante está disponível para consulta.";
 
-      if (refs.length === 1) {
+      {
         FC.comprovantes.perguntarImpressao({
           titulo: "Imprimir comprovante?",
 

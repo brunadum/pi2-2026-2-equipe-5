@@ -527,6 +527,12 @@
 
         <h3>Pagamento realizado</h3>
 
+        ${
+          c.agrupados && c.agrupados.length > 1
+            ? `<p class="mudo">Baixa conjunta de ${c.agrupados.length} parcelas (recebimentos ${c.agrupados.map((n) => "#" + pad(n)).join(", ")}).</p>`
+            : ""
+        }
+
         <div class="cp-destaque">
 
           <div>
