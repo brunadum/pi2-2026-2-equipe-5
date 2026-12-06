@@ -24,6 +24,7 @@ Esta documentação tem como finalidade facilitar a transferência de conhecimen
 | [Banco de dados](banco-de-dados.md) | Modelagem, migrações, seed, backup e restauração. |
 | [Arquitetura do backend](arquitetura.md) | Fluxo de uma requisição, módulos, autenticação, perfis e auditoria. |
 | [Regras de negócio no código](regras-no-codigo.md) | Arquivo, função e teste de cada regra de negócio. |
+| [Testes do backend](testes-backend.md) | Como rodar a suíte de testes a partir de um clone novo. |
 
 ## Boas práticas
 
