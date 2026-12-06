@@ -37,3 +37,33 @@ class JWTAuthenticationMiddleware:
                 pass
 
         return self.get_response(request)
+
+
+# Rotas que respondem sem login: a própria tela de login e a documentação pública da API.
+ROTAS_PUBLICAS = ('/api/login', '/api/docs', '/api/openapi.json')
+
+
+class ExigirAutenticacaoMiddleware:
+    """Nega por padrão: toda rota de /api/ exige usuário autenticado, exceto `ROTAS_PUBLICAS`.
+
+    Roda em `process_view`, depois de todo o processamento de requisição, então enxerga o
+    `request.usuario` definido por `JWTAuthenticationMiddleware`. Aqui só se verifica o login (401);
+    perfil e permissões continuam em cada rota (`credito._acesso`). Uma rota nova já nasce protegida.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        caminho = request.path.rstrip('/')
+        if request.method == 'OPTIONS' or not caminho.startswith('/api') or caminho in ROTAS_PUBLICAS:
+            return None
+        if isinstance(getattr(request, 'usuario', None), Usuario):
+            return None
+        from .views import _erro
+        resposta = _erro('nao_autenticado', 'Autenticação necessária', 401)
+        resposta['WWW-Authenticate'] = 'Bearer'
+        return resposta

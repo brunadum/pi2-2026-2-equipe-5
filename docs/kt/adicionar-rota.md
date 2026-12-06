@@ -24,6 +24,7 @@ Responda por escrito, em poucas linhas:
 
 - **Método e caminho.** Exemplo: `PUT /excecoes/{id_excecao}/aprovar`. Todas as rotas ficam sob `/api/`.
 - **Quem pode.** `_acesso` (passo 3) tem três níveis: qualquer usuário autenticado (leitura), somente gerente (escrita) ou gerente **ou** funcionário com o cabeçalho `X-Autorizacao-Gerente` válido (operação restrita).
+- **Login obrigatório por padrão.** O `ExigirAutenticacaoMiddleware` devolve `401 nao_autenticado` em toda rota de `/api/` sem token válido, antes da view. Só `login`, `docs` e `openapi.json` são públicos (`ROTAS_PUBLICAS` em `core/middleware.py`). A rota nova já nasce protegida; `_acesso` continua necessário para decidir o **perfil** (e para ler o usuário).
 - **Entrada.** Corpo JSON, parâmetro de caminho ou de consulta, e o que é obrigatório.
 - **Saídas e erros.** Código HTTP e o campo `erro` de cada falha. Use os códigos já existentes quando o caso for o mesmo (veja [Formato de erros](../api/formato-de-erros.md)).
 - **Altera dados?** Se sim, decida a transação e a auditoria (passo 3).
@@ -196,7 +197,7 @@ Para simular o usuário logado, o padrão do projeto é este:
 class ExcecoesTests(RotasBase):
 ```
 
-`CREDITO_TESTE_USUARIO` define quem está logado: `1` é funcionário e `2` é gerente. Para testar login real com JWT, veja `test_integracao_jwt.py`.
+`CREDITO_TESTE_USUARIO` define quem está logado: `1` é funcionário e `2` é gerente. Sem essa configuração, o teste chama a rota como usuário anônimo e recebe `401`. Nos testes antigos de `tests.py` use o decorador `@COMO_GERENTE`. Para testar login real com JWT, veja `test_integracao_jwt.py`.
 
 Cubra, no mínimo, para cada rota:
 

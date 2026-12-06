@@ -12,9 +12,30 @@ from django.db import connection, connections, transaction
 from django.conf import settings
 from django.test import Client, TransactionTestCase, override_settings
 
+from .models import Usuario
+
 TEMP_DIR = Path(tempfile.gettempdir()) / "init-scripts"
 TEMP_DIR.mkdir(parents=True, exist_ok=True)
 SCHEMA_PATH = TEMP_DIR / "01-schema.sql"
+
+
+class IdentidadeTesteMiddleware:
+    """Representa o ponto de integração de Backend 1/3, sem emitir tokens: só nos testes."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        usuario_id = getattr(settings, 'CREDITO_TESTE_USUARIO', None)
+        if usuario_id:
+            request.usuario = Usuario.objects.get(pk=usuario_id)
+        return self.get_response(request)
+
+
+# As rotas exigem login (ExigirAutenticacaoMiddleware). Estas classes testam regras de negócio,
+# não autenticação, então rodam como gerente (usuário 2); a exigência de login tem testes próprios.
+COMO_GERENTE = override_settings(
+    MIDDLEWARE=[*settings.MIDDLEWARE, 'core.tests.IdentidadeTesteMiddleware'], CREDITO_TESTE_USUARIO=2)
 
 class RotasBase(TransactionTestCase):
     @classmethod
@@ -207,6 +228,7 @@ class RotasBase(TransactionTestCase):
         self.assertTrue(corpo["mensagem"])
 
 
+@COMO_GERENTE
 class ClientesTests(RotasBase):
     def test_lista_todos(self):
         r = self.client.get("/api/clientes")
@@ -287,6 +309,7 @@ class SchemaIssue46Tests(RotasBase):
             transaction.set_rollback(True)
 
 
+@COMO_GERENTE
 class ClienteDetalheTests(RotasBase):
     def test_detalhe_cliente_existente(self):
         r = self.client.get("/api/clientes/2")
@@ -303,6 +326,7 @@ class ClienteDetalheTests(RotasBase):
         self.assertErro(r, 404, "cliente_nao_encontrado")
 
 
+@COMO_GERENTE
 class ClienteSaldoTests(RotasBase):
     def test_saldo_cliente_sem_atraso(self):
         r = self.client.get("/api/clientes/5/saldo")
@@ -320,6 +344,7 @@ class ClienteSaldoTests(RotasBase):
         self.assertErro(r, 404, "cliente_nao_encontrado")
 
 
+@COMO_GERENTE
 class ClienteParcelasTests(RotasBase):
     def test_parcelas_cliente_com_calculos(self):
         r = self.client.get("/api/clientes/2/parcelas")
@@ -358,6 +383,7 @@ class ClienteParcelasTests(RotasBase):
         self.assertErro(r, 404, "cliente_nao_encontrado")
 
 
+@COMO_GERENTE
 class VendasTests(RotasBase):
     def setUp(self):
         super().setUp()
@@ -450,6 +476,7 @@ class VendasTests(RotasBase):
         self.assertGreaterEqual(len(r.json()), 10)
 
 
+@COMO_GERENTE
 class PagamentosTests(RotasBase):
     def setUp(self):
         super().setUp()
@@ -537,6 +564,7 @@ class DashboardTests(RotasBase):
         self.assertErro(self.client.post("/api/dashboard"), 405, "metodo_nao_permitido")
 
 
+@COMO_GERENTE
 class Issue46RegressaoTests(RotasBase):
     def setUp(self):
         super().setUp()
@@ -749,6 +777,7 @@ class Issue46RegressaoTests(RotasBase):
         self.assertEqual([p['data_vencimento'] for p in r.json()['parcelas']], ['2028-01-31', '2028-02-29', '2028-03-31'])
 
 
+@COMO_GERENTE
 class RegrasNegocioTests(RotasBase):
 
     def venda(self, valor=100, **extra):
@@ -891,6 +920,7 @@ class RegrasNegocioTests(RotasBase):
         self.assertEqual(self.saldo_em_outra_conexao(), 80)
 
 
+@COMO_GERENTE
 class ValidacoesEntradasTests(RotasBase):
     def cliente(self, **extra):
         dados = {'nome': 'Cliente Valido', 'cpf': '529.982.247-25', 'telefone': ['(88) 99999-0000']}

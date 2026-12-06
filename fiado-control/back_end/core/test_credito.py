@@ -12,20 +12,7 @@ from django.test import Client, override_settings
 from openapi_schema_validator import OAS30Validator
 
 from .models import Usuario
-from .tests import RotasBase
-
-
-class IdentidadeTesteMiddleware:
-    """Representa o ponto de integração de Backend 1/3, sem emitir tokens."""
-
-    def __init__(self, get_response):
-        self.get_response = get_response
-
-    def __call__(self, request):
-        usuario_id = getattr(settings, 'CREDITO_TESTE_USUARIO', None)
-        if usuario_id:
-            request.usuario = Usuario.objects.get(pk=usuario_id)
-        return self.get_response(request)
+from .tests import IdentidadeTesteMiddleware, RotasBase  # noqa: F401 (caminho usado em override_settings)
 
 
 @override_settings(MIDDLEWARE=[*settings.MIDDLEWARE, 'core.test_credito.IdentidadeTesteMiddleware'])
