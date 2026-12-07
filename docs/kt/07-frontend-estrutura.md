@@ -47,7 +47,7 @@ Regra prática: **services** conversam com a API e não mexem na tela; **pages**
 - `FC.api.baixar(caminho, nome)` baixa um arquivo (CSV, por exemplo) já com o token; `FC.api.obterBlob(caminho)` devolve o arquivo sem baixar.
 - Erros viram `FC.api.ApiError` com os campos `status`, `codigo` (o campo `erro` da API), `mensagem`, `dados` e `rede` (verdadeiro quando o servidor não respondeu).
 - Tratamento centralizado: **401** com token enviado leva ao login (sessão expirada); **403** vira "Você não tem permissão para realizar esta ação.".
-- `erro.naoImplementado` é verdadeiro para 404 sem corpo ou 405. É usado quando uma rota ainda não existe no servidor (hoje, só os comprovantes físicos).
+- `erro.naoImplementado` é verdadeiro para 404 sem corpo ou 405. Na v1.0 todas as rotas usadas pelo front existem; a propriedade continua no código como proteção, para o caso de o front ser publicado contra um back-end mais antigo (ver seção 6).
 
 ### 3.3 Services
 Cada arquivo em `js/services/` agrupa as chamadas de um assunto:
@@ -80,7 +80,7 @@ Os services traduzem códigos de erro da API em mensagens simples para o usuári
 6. **Esconder não é proteger.** Quem decide é sempre o back-end (403). O front só evita mostrar o que não funciona.
 
 ### Código do gerente (autorização de operações restritas)
-Para ações como cadastrar usuário ou, quando feitas por funcionário, cancelar venda, estornar pagamento e alterar limite, o front chama `FC.autorizacao.exigir()`:
+Para ações como cadastrar usuário ou, quando feitas por funcionário, cancelar venda, estornar pagamento, alterar limite e aprovar uma venda com restrição na Nova Venda (seção 6.1), o front chama `FC.autorizacao.exigir()`. A página precisa carregar `css/autorizacao.css`, `js/services/codigo-gerente.js` e `js/shared/autorizacao.js`:
 - gerente logado passa direto;
 - funcionário vê "sem permissão" e pode informar o código de 6 dígitos;
 - o front envia `POST /api/autorizacoes/gerente` e recebe um `token_autorizacao` válido por 120 s, que segue no cabeçalho `X-Autorizacao-Gerente` da operação;
@@ -113,7 +113,19 @@ Exemplo: tela "Fornecedores" (`fornecedores.html`).
 
 ## 6. Comprovantes físicos (observação para quem mantém)
 
-`FC.comprovantesFisicos` tenta primeiro a API (`/comprovantes-fisicos`, contrato em `docs/api/comprovantes-fisicos.md`). Se o servidor responder que a rota não existe, os arquivos ficam guardados no próprio navegador (IndexedDB) e a tela mostra um aviso amarelo. Quando o back-end implementar as rotas, nada muda no front.
+As rotas `POST /comprovantes-fisicos`, `GET /comprovantes-fisicos` e `GET /comprovantes-fisicos/{id}/arquivo` existem no back-end desde o PR #144 (contrato em `docs/api/comprovantes-fisicos.md`). `FC.comprovantesFisicos` envia o arquivo por `FormData` e a consulta de relatórios lista e baixa os anexos por essas rotas.
+
+O service ainda guarda um modo de reserva: se o servidor responder que a rota não existe (`erro.naoImplementado`), os arquivos ficam no próprio navegador (IndexedDB) e a tela mostra um aviso amarelo. Com o back-end da v1.0 esse modo não é usado; ele só aparece se o front for apontado para um back-end anterior ao PR #144.
+
+## 6.1 Venda com restrição de crédito (AJ-01)
+
+Ajuste pedido pelo cliente na validação de 23/11/2026. Quando o cliente da venda está com o limite excedido ou com parcela em atraso, `js/pages/nova-venda.js` abre o pop-up `#modal-restricao` em vez de mostrar só "Venda rejeitada":
+
+- **Aprovar venda**: chama `FC.autorizacao.exigir()` (gerente passa direto; funcionário informa o código), envia `POST /vendas` (o back-end recusa com 422 e devolve `excecao.id_excecao`) e em seguida `PUT /excecoes/{id}/aprovar` com o cabeçalho `X-Autorizacao-Gerente`, por `FC.clientes.decidirExcecao(excecao, "aprovar", { autorizacao })`. Se a aprovação falhar, a solicitação fica pendente para o gerente decidir no Limite de Crédito.
+- **Pagar parcela antes**: lista as parcelas abertas (`GET /clientes/{id}/parcelas`, atrasadas primeiro), registra o pagamento (`POST /pagamentos`), relê o saldo (`GET /clientes/{id}/saldo`) e confere de novo a restrição. Se ainda houver restrição, o pop-up volta com os números atualizados; se não, a tela avisa e a venda é registrada normalmente.
+- **Cancelar**: fecha o pop-up sem registrar nada.
+
+Crédito bloqueado não admite exceção (regra do back-end) e continua indo para a tela "Venda não aprovada".
 
 ## 7. Como testar uma alteração
 

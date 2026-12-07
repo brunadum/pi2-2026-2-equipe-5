@@ -26,12 +26,12 @@ Perfis: **G** = gerente (`ADMIN`), **F** = funcionário (`COMUM`). "G (F por có
 | Dashboard (`dashboard.html`) | G | `GET /dashboard` | RF09 |
 | Clientes (`clientes.html`) | G, F | `GET /clientes`, `POST /clientes` (cadastro rápido e completo); ViaCEP/Nominatim para sugestão de endereço | RF02, RF03 |
 | Detalhes do cliente (`cliente-detalhes.html`) | G, F | `GET/PUT/DELETE /clientes/{id}`, `GET /clientes/{id}/saldo`, `/historico`, `/parcelas`, `GET /vendas` (itens da venda), `POST /pagamentos`, `PUT /clientes/{id}/limite`, `GET /auditoria?operacao=alteracao_limite`, `PUT /clientes/{id}/credito/bloqueio`, `POST /pagamentos/{id_parcela}/desconto`, `POST /vendas/{id}/cancelar`, `POST /pagamentos/{id}/estornar`, `GET /configuracoes/codigo-gerente`, `POST /autorizacoes/gerente` | RF04, RF06, RF10, RF13 |
-| Limite de crédito (`cliente-limite.html`) | G | `GET /clientes` (busca), `GET /clientes/{id}`, `GET /clientes/{id}/saldo`, `PUT /clientes/{id}/limite`, `GET /auditoria?operacao=alteracao_limite` (histórico de alterações), `GET /excecoes?status=pendente`, `POST /excecoes/{id}/aprovar` e `/negar` | RF06, RF07 |
-| Nova venda (`nova-venda.html`) | G, F | `GET /clientes`, `GET /clientes/{id}/saldo`, `GET /produtos`, `POST /produtos`, `PUT /produtos/{id}`, `POST /vendas`, `GET /vendas`, `GET /vendas/{id}/comprovante` | RF01, RF02, RF03, RF04, RF07 (venda recusada gera exceção) |
+| Limite de crédito (`cliente-limite.html`) | G | `GET /clientes` (busca), `GET /clientes/{id}`, `GET /clientes/{id}/saldo`, `PUT /clientes/{id}/limite`, `GET /auditoria?operacao=alteracao_limite` (histórico de alterações), `GET /excecoes?status=pendente`, `PUT /excecoes/{id}/aprovar` e `/negar` | RF06, RF07 |
+| Nova venda (`nova-venda.html`) | G, F | `GET /clientes`, `GET /clientes/{id}/saldo`, `GET /produtos`, `POST /produtos`, `PUT /produtos/{id}`, `POST /vendas`, `GET /vendas`, `GET /vendas/{id}/comprovante`; no pop-up de restrição (AJ-01): `GET /clientes/{id}/parcelas`, `POST /pagamentos`, `POST /autorizacoes/gerente`, `PUT /excecoes/{id}/aprovar`; `POST /comprovantes-fisicos` (anexar comprovante após a venda) | RF01, RF02, RF03, RF04, RF05, RF07 (venda com restrição: aprovação do gerente ou pagamento antes) |
 | Registrar pagamento (`registrar-pagamento.html`) | G, F | `GET /clientes` (busca), `GET /clientes/{id}/parcelas`, `POST /pagamentos`, `GET /pagamentos/{id}/comprovante`. Uma baixa que paga várias parcelas gera um único comprovante (`pag-14+15+16+17`) | RF05, RF10 |
 | Comprovante de venda (`comprovante-venda.html`) | G, F | `GET /vendas/{id}/comprovante` | RF01 |
 | Comprovante de pagamento (`comprovante-pagamento.html`) | G, F | `GET /pagamentos/{id}/comprovante` (aceita vários recebimentos juntos, `?id=pag-14+15`, e soma tudo em um documento) | RF05 |
-| Comprovante físico (`comprovante-fisico.html`) | G, F | `POST /comprovantes-fisicos`, `GET /vendas` (vendas do dia, opcional). Rota nova, ainda sem back-end | Pedido do cliente (complementa RF01) |
+| Comprovante físico (`comprovante-fisico.html`) | G, F | `POST /comprovantes-fisicos`, `GET /comprovantes-fisicos`, `GET /comprovantes-fisicos/{id}/arquivo`, `GET /vendas` (vendas do dia, opcional) | Pedido do cliente (complementa RF01) |
 | Relatórios (`relatorios-dashboard.html`) | G | `GET /dashboard/`, `GET /relatorios/{tipo}`, `GET /relatorios/{tipo}/exportar`, `GET /clientes`, `/vendas`, `/pagamentos` | RF12 |
 | Consulta de relatórios (`relatorios-consulta.html`) | G | `GET /relatorios/{vendas,pagamentos,clientes,inadimplencia,financeiro}` e `/exportar`, `GET /clientes`, `GET /comprovantes-fisicos` e `/{id}/arquivo`; abre `comprovante-venda.html` e `comprovante-pagamento.html` | RF12, RF01, RF05 |
 | Configurações (`configuracoes.html`) | G | `GET/PUT /configuracoes/`, `GET/PUT /configuracoes/codigo-gerente` | RF10, RF08 |
@@ -56,5 +56,5 @@ Dentro das telas compartilhadas, ações exclusivas do gerente (cancelar venda, 
 
 ## 4. Observações
 - Os nomes das rotas seguem o Swagger final em `GET /api/docs/` e `docs/api/contratoAPI.md`. Em caso de divergência, vale o Swagger.
-- Rota ainda inexistente no back-end: `/comprovantes-fisicos` (ver `docs/api/comprovantes-fisicos.md`).
+- As rotas `/comprovantes-fisicos` existem no back-end desde o PR #144 (contrato em `docs/api/comprovantes-fisicos.md`).
 - A coluna RF de "Comprovante físico" não tem número porque o requisito veio da conversa com o cliente depois da definição dos RFs.

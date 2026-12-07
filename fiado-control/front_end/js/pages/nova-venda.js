@@ -46,6 +46,7 @@
     desconto: $("tot-desconto"),
     total: $("tot-total"),
     alerta: $("venda-alerta"),
+    ok: $("venda-ok"),
     requisito: $("requisito"),
     cancelar: $("btn-cancelar"),
     registrar: $("btn-registrar"),
@@ -380,9 +381,11 @@
 
     el.alertaCredito.hidden = !b;
 
-    el.alertaCredito.textContent = b
-      ? `${b.texto} A venda será enviada para aprovação.`
-      : "";
+    el.alertaCredito.textContent = !b
+      ? ""
+      : b.codigo === "credito_bloqueado"
+        ? `${b.texto} A venda não pode ser aprovada enquanto o crédito estiver bloqueado.`
+        : `${b.texto} Ao continuar, peça a aprovação do gerente ou receba uma parcela antes.`;
   }
 
   function atualizarFormulario() {
@@ -447,9 +450,11 @@
       state.fase !== "edicao" ||
       falta.length > 0;
 
-    el.registrar.textContent = b
-      ? "Enviar para aprovação"
-      : "Registrar venda";
+    el.registrar.textContent = !b
+      ? "Registrar venda"
+      : b.codigo === "credito_bloqueado"
+        ? "Enviar para aprovação"
+        : "Continuar venda";
 
     el.registrar.classList.toggle("btn-success", !b);
     el.registrar.classList.toggle("btn-danger", !!b);
@@ -501,6 +506,7 @@
     state.resumo = null;
 
     el.buscaErro.hidden = true;
+    el.ok.hidden = true;
 
     atualizarFormulario();
 
@@ -900,6 +906,14 @@
             <dt>Total geral</dt>
             <dd class="verde">${moeda(dados.total)}</dd>
           </div>
+          ${
+            dados.aprovacao
+              ? `<div>
+                  <dt>Aprovação</dt>
+                  <dd>Exceção aprovada pelo gerente</dd>
+                </div>`
+              : ""
+          }
         </dl>
       </div>
 
@@ -1088,6 +1102,7 @@
     el.vencimento.value = vencimentoPadrao();
 
     el.alerta.hidden = true;
+    el.ok.hidden = true;
 
     dicaVencimento();
     voltarEdicao();
@@ -1156,30 +1171,70 @@
     });
   }
 
-  async function enviar(evento) {
-    evento.preventDefault();
+  // ---------------------------------------------------------------------
+  // AJ-01 (Lista de Ajustes da validação de 23/11/2026)
+  // Venda com restrição financeira (limite excedido ou parcela em atraso):
+  // em vez de só mostrar "Venda rejeitada", um pop-up oferece
+  //   • "Aprovar venda": autorização do gerente (logado ou pelo código) e
+  //     PUT /excecoes/{id_excecao}/aprovar;
+  //   • "Pagar parcela antes": registra o pagamento, atualiza o saldo e
+  //     confere de novo as condições da venda;
+  //   • "Cancelar": fecha sem registrar nada.
+  // Crédito bloqueado não admite exceção e continua na tela de rejeição.
 
-    if (
-      state.enviando ||
-      state.fase !== "edicao" ||
-      el.registrar.disabled
-    ) {
-      return;
-    }
+  const RESTRICOES = [
+    "limite_credito_excedido",
+    "parcelas_em_atraso",
+  ];
 
-    state.tocouVenc = true;
-    el.alerta.hidden = true;
+  const MOTIVOS_REJEICAO = [
+    "credito_bloqueado",
+    ...RESTRICOES,
+  ];
 
-    atualizarFormulario();
+  const restr = {
+    overlay: $("modal-restricao"),
+    titulo: $("restr-titulo"),
+    opcoes: $("restr-opcoes"),
+    aviso: $("restr-aviso"),
+    motivo: $("restr-motivo"),
+    saldo: $("restr-saldo"),
+    disponivel: $("restr-disponivel"),
+    total: $("restr-total"),
+    atrasoLinha: $("restr-atraso-linha"),
+    atraso: $("restr-atraso"),
+    aprovar: $("restr-aprovar"),
+    pagar: $("restr-pagar"),
+    pagarDica: $("restr-pagar-dica"),
+    form: $("restr-form-pagar"),
+    pagAlerta: $("restr-pag-alerta"),
+    parcelas: $("restr-parcelas"),
+    valor: $("restr-valor"),
+    valorErro: $("restr-valor-erro"),
+    forma: $("restr-forma"),
+    voltar: $("restr-voltar"),
+    confirmar: $("restr-confirmar-pag"),
+  };
 
-    if (el.registrar.disabled) return;
+  // idExcecao/idVenda: preenchidos quando o servidor já recusou a venda
+  // e abriu a solicitação de exceção (dados da tela desatualizados).
+  const ctxRestricao = {
+    restricao: null,
+    idExcecao: null,
+    idVenda: null,
+    abertas: [],
+    ocupado: false,
+    abrindo: false,
+  };
 
-    const dados = resumoVenda();
+  const modalRestricao = FC.ui.criarModal(restr.overlay);
+
+  masks.mascaraMoeda(restr.valor);
+
+  function corpoDaVenda() {
     const { total, subtotal, desconto } = totais();
 
-    const cliente = state.cliente;
-
-    const corpoVenda = {
+    return {
       modalidade: state.modalidade,
       parcelas: numeroDeParcelas(),
       total,
@@ -1188,52 +1243,26 @@
       primeiroVencimento: el.vencimento.value,
       itens: state.itens.map((i) => ({ ...i })),
     };
+  }
 
+  function iniciarEnvio() {
     state.enviando = true;
-
     el.registrar.classList.add("is-loading");
-
     travarEdicao(true);
+  }
 
-    let venda;
-
-    try {
-      venda = await FC.clientes.registrarVenda(
-        cliente,
-        corpoVenda
-      );
-    } catch (e) {
-      state.enviando = false;
-
-      el.registrar.classList.remove("is-loading");
-
-      const motivos = [
-        "credito_bloqueado",
-        "parcelas_em_atraso",
-        "limite_credito_excedido",
-      ];
-
-      if (motivos.includes(e.codigo)) {
-        mostrarRejeicao(e, dados);
-      } else {
-        travarEdicao(false);
-
-        el.alerta.textContent =
-          e.mensagem ||
-          "Não foi possível confirmar a venda. Verifique o histórico do cliente antes de tentar novamente.";
-
-        el.alerta.hidden = false;
-
-        atualizarTudo();
-      }
-
-      return;
-    }
-
+  function terminarEnvio() {
     state.enviando = false;
+    el.registrar.classList.remove("is-loading");
+  }
+
+  function concluirVenda(venda, dados) {
     state.fase = "sucesso";
 
-    el.registrar.classList.remove("is-loading");
+    // Venda concluída: o aviso de restrição deixa de valer.
+    el.alertaCredito.hidden = true;
+    el.total.classList.remove("is-alerta");
+    $("painel-produtos").classList.remove("is-alerta");
 
     try {
       mostrarSucesso(venda, dados);
@@ -1260,6 +1289,471 @@
         "erro"
       );
     }
+  }
+
+  function tratarErroEnvio(e, dados) {
+    if (MOTIVOS_REJEICAO.includes(e.codigo)) {
+      mostrarRejeicao(e, dados);
+      return;
+    }
+
+    travarEdicao(false);
+
+    el.alerta.textContent =
+      e.mensagem ||
+      "Não foi possível confirmar a venda. Verifique o histórico do cliente antes de tentar novamente.";
+
+    el.alerta.hidden = false;
+
+    atualizarTudo();
+  }
+
+  function mostrarPasso(passo) {
+    restr.opcoes.hidden = passo !== "opcoes";
+    restr.form.hidden = passo !== "pagar";
+
+    restr.titulo.textContent =
+      passo === "pagar"
+        ? "Pagar parcela antes da venda"
+        : "Venda com restrição de crédito";
+  }
+
+  function atualizarBotaoPagar() {
+    const tem = ctxRestricao.abertas.length > 0;
+
+    restr.pagar.disabled = ctxRestricao.ocupado || !tem;
+    restr.pagarDica.hidden = tem;
+
+    restr.pagarDica.textContent = tem
+      ? ""
+      : "O cliente não tem parcelas em aberto para pagar agora.";
+  }
+
+  function ocupar(ocupado) {
+    ctxRestricao.ocupado = ocupado;
+
+    modalRestricao.travar(ocupado);
+
+    restr.aprovar.disabled = ocupado;
+    restr.voltar.disabled = ocupado;
+    restr.confirmar.disabled = ocupado;
+    restr.forma.disabled = ocupado;
+    restr.valor.disabled = ocupado;
+
+    restr.parcelas
+      .querySelectorAll("input")
+      .forEach((i) => {
+        i.disabled = ocupado;
+      });
+
+    restr.confirmar.classList.toggle("is-loading", ocupado);
+
+    atualizarBotaoPagar();
+  }
+
+  function renderRestricao(aviso) {
+    const r = state.resumo || {};
+    const b = ctxRestricao.restricao;
+
+    restr.motivo.textContent = b.texto;
+
+    restr.saldo.textContent =
+      r.saldo_devedor != null ? moeda(r.saldo_devedor) : "—";
+
+    restr.disponivel.textContent =
+      r.limite_disponivel != null ? moeda(r.limite_disponivel) : "—";
+
+    restr.total.textContent = moeda(totais().total);
+
+    const atrasadas = ctxRestricao.abertas.filter(
+      (p) => p.status === "atrasado"
+    );
+
+    restr.atrasoLinha.hidden = !atrasadas.length;
+
+    restr.atraso.textContent =
+      `${atrasadas.length} · ` +
+      moeda(
+        arredondar(
+          atrasadas.reduce((s, p) => s + p.devido, 0)
+        )
+      );
+
+    restr.aviso.textContent = aviso || "";
+    restr.aviso.hidden = !aviso;
+
+    atualizarBotaoPagar();
+  }
+
+  async function abrirRestricao(
+    restricao,
+    { idExcecao = null, idVenda = null, aviso = "" } = {}
+  ) {
+    if (ctxRestricao.abrindo) return;
+
+    ctxRestricao.abrindo = true;
+    ctxRestricao.restricao = restricao;
+    ctxRestricao.idExcecao = idExcecao;
+    ctxRestricao.idVenda = idVenda;
+
+    try {
+      const abertas =
+        await FC.clientes.obterParcelasAbertas(state.cliente);
+
+      // Atrasadas primeiro; depois pelo vencimento mais próximo.
+      ctxRestricao.abertas = abertas.sort(
+        (a, b) =>
+          (b.status === "atrasado") - (a.status === "atrasado") ||
+          String(a.data_vencimento || "").localeCompare(
+            String(b.data_vencimento || "")
+          )
+      );
+    } catch (e) {
+      console.error("Erro ao carregar parcelas em aberto:", e);
+      ctxRestricao.abertas = [];
+    } finally {
+      ctxRestricao.abrindo = false;
+    }
+
+    mostrarPasso("opcoes");
+    renderRestricao(aviso);
+
+    if (modalRestricao.estaAberto()) {
+      restr.aprovar.focus();
+    } else {
+      modalRestricao.abrir();
+    }
+  }
+
+  // "Aprovar venda": o gerente logado passa direto; o funcionário informa
+  // o código do gerente. Sem autorização, nada é registrado.
+  async function aprovarComGerente() {
+    if (ctxRestricao.ocupado || state.enviando) return;
+
+    const restricao = ctxRestricao.restricao;
+
+    modalRestricao.fechar();
+
+    const r = await FC.autorizacao.exigir();
+
+    if (!r.ok) {
+      await abrirRestricao(restricao, {
+        idExcecao: ctxRestricao.idExcecao,
+        idVenda: ctxRestricao.idVenda,
+      });
+
+      return;
+    }
+
+    const dados = resumoVenda({ aprovacao: true });
+
+    let idExcecao = ctxRestricao.idExcecao;
+    let idVenda = ctxRestricao.idVenda;
+
+    iniciarEnvio();
+
+    if (idExcecao == null) {
+      try {
+        const venda = await FC.clientes.registrarVenda(
+          state.cliente,
+          corpoDaVenda()
+        );
+
+        // As condições mudaram e a venda passou sem precisar de exceção.
+        terminarEnvio();
+        concluirVenda(venda, resumoVenda());
+
+        return;
+      } catch (e) {
+        idExcecao = e.dados?.excecao?.id_excecao ?? null;
+        idVenda = e.dados?.id_venda ?? null;
+
+        if (!RESTRICOES.includes(e.codigo) || idExcecao == null) {
+          terminarEnvio();
+          tratarErroEnvio(e, resumoVenda());
+
+          return;
+        }
+      }
+    }
+
+    try {
+      const { resposta } = await FC.clientes.decidirExcecao(
+        { id: idExcecao, origem: "api" },
+        "aprovar",
+        { autorizacao: r.autorizacao }
+      );
+
+      ctxRestricao.idExcecao = null;
+      ctxRestricao.idVenda = null;
+
+      terminarEnvio();
+
+      concluirVenda(
+        {
+          id_venda: resposta.id_venda,
+          numero: resposta.id_venda,
+          status: "aprovada",
+          parcelas: resposta.parcelas || [],
+        },
+        dados
+      );
+    } catch (e) {
+      terminarEnvio();
+
+      // A solicitação continua pendente e o gerente pode decidir depois
+      // (Dashboard ou Limite de Crédito).
+      mostrarRejeicao(
+        {
+          mensagem:
+            `${e.mensagem || "Não foi possível aprovar a venda."} ` +
+            "A solicitação ficou pendente para o gerente decidir.",
+          dados: { id_venda: idVenda },
+        },
+        resumoVenda()
+      );
+    }
+  }
+
+  function parcelaEscolhida() {
+    const marcada = restr.parcelas.querySelector("input:checked");
+
+    return marcada
+      ? ctxRestricao.abertas[Number(marcada.value)]
+      : null;
+  }
+
+  function erroValorPagamento(mensagem) {
+    restr.valorErro.textContent = mensagem || "";
+    restr.valorErro.hidden = !mensagem;
+
+    restr.valor
+      .closest(".form-field")
+      .classList.toggle("has-error", !!mensagem);
+
+    restr.valor.setAttribute("aria-invalid", mensagem ? "true" : "false");
+  }
+
+  function abrirPagamento() {
+    if (ctxRestricao.ocupado || !ctxRestricao.abertas.length) return;
+
+    restr.parcelas.innerHTML = ctxRestricao.abertas
+      .map(
+        (p, i) => `
+        <label class="check-line">
+          <input type="radio" name="restr-parcela" value="${i}" ${i === 0 ? "checked" : ""}>
+          <span class="mark"></span>
+          <span class="check-text">
+            <span>
+              Parcela ${p.numero}/${p.total_parcelas} · venc. ${p.data_vencimento ? dataBR(p.data_vencimento) : "—"}
+              ${p.status === "atrasado" ? '<span class="atrasada">em atraso</span>' : ""}
+            </span>
+            <strong>${moeda(p.devido)}</strong>
+          </span>
+        </label>
+      `
+      )
+      .join("");
+
+    masks.definirMoeda(restr.valor, ctxRestricao.abertas[0].devido);
+
+    restr.pagAlerta.hidden = true;
+    erroValorPagamento("");
+
+    mostrarPasso("pagar");
+
+    restr.parcelas.querySelector("input").focus();
+  }
+
+  async function confirmarPagamento(evento) {
+    evento.preventDefault();
+
+    if (ctxRestricao.ocupado) return;
+
+    const parcela = parcelaEscolhida();
+    const valor = masks.valorMoeda(restr.valor);
+
+    restr.pagAlerta.hidden = true;
+
+    if (!parcela) {
+      restr.pagAlerta.textContent = "Selecione a parcela que será paga.";
+      restr.pagAlerta.hidden = false;
+      return;
+    }
+
+    if (!valor) {
+      erroValorPagamento("Informe o valor recebido.");
+      restr.valor.focus();
+      return;
+    }
+
+    if (valor > parcela.devido + 0.001) {
+      erroValorPagamento(
+        `O valor não pode passar de ${moeda(parcela.devido)}, que é o devido desta parcela.`
+      );
+      restr.valor.focus();
+      return;
+    }
+
+    erroValorPagamento("");
+    ocupar(true);
+
+    try {
+      await FC.clientes.registrarPagamento(
+        state.cliente,
+        parcela,
+        valor,
+        restr.forma.value
+      );
+    } catch (e) {
+      ocupar(false);
+
+      restr.pagAlerta.textContent =
+        e.mensagem || "Não foi possível registrar o pagamento.";
+
+      restr.pagAlerta.hidden = false;
+
+      return;
+    }
+
+    FC.ui.toast(`Pagamento de ${moeda(valor)} registrado.`);
+
+    // Confere de novo as condições da venda com o saldo atualizado.
+    try {
+      state.resumo = await FC.clientes.obterResumo(state.cliente);
+    } catch (e) {
+      console.error("Erro ao atualizar o saldo do cliente:", e);
+    }
+
+    ocupar(false);
+    atualizarTudo();
+
+    const saldo = state.resumo
+      ? ` Saldo devedor atualizado: ${moeda(state.resumo.saldo_devedor)}.`
+      : "";
+
+    const registrado = `Pagamento de ${moeda(valor)} registrado.${saldo}`;
+    const b = bloqueio();
+
+    if (b && RESTRICOES.includes(b.codigo)) {
+      await abrirRestricao(b, {
+        idExcecao: ctxRestricao.idExcecao,
+        idVenda: ctxRestricao.idVenda,
+        aviso: `${registrado} A venda ainda tem restrição.`,
+      });
+
+      return;
+    }
+
+    modalRestricao.fechar();
+
+    if (b) {
+      // O crédito foi bloqueado nesse meio-tempo: o aviso da tela explica.
+      return;
+    }
+
+    el.ok.textContent =
+      `${registrado} A restrição foi resolvida: confira os dados e clique em "Registrar venda".`;
+
+    el.ok.hidden = false;
+    el.registrar.focus();
+  }
+
+  restr.aprovar.addEventListener("click", aprovarComGerente);
+  restr.pagar.addEventListener("click", abrirPagamento);
+  restr.form.addEventListener("submit", confirmarPagamento);
+
+  restr.voltar.addEventListener("click", () => {
+    if (ctxRestricao.ocupado) return;
+
+    mostrarPasso("opcoes");
+    restr.pagar.focus();
+  });
+
+  restr.parcelas.addEventListener("change", () => {
+    const parcela = parcelaEscolhida();
+
+    if (parcela) {
+      masks.definirMoeda(restr.valor, parcela.devido);
+      erroValorPagamento("");
+    }
+  });
+
+  restr.valor.addEventListener("input", () => erroValorPagamento(""));
+
+  async function enviar(evento) {
+    evento.preventDefault();
+
+    if (
+      state.enviando ||
+      state.fase !== "edicao" ||
+      el.registrar.disabled
+    ) {
+      return;
+    }
+
+    state.tocouVenc = true;
+    el.alerta.hidden = true;
+    el.ok.hidden = true;
+
+    atualizarFormulario();
+
+    if (el.registrar.disabled) return;
+
+    // AJ-01: a restrição já é conhecida pela tela, então o pop-up aparece
+    // antes de qualquer registro no servidor.
+    const restricao = bloqueio();
+
+    if (restricao && RESTRICOES.includes(restricao.codigo)) {
+      await abrirRestricao(restricao);
+      return;
+    }
+
+    const dados = resumoVenda();
+    const cliente = state.cliente;
+
+    iniciarEnvio();
+
+    let venda;
+
+    try {
+      venda = await FC.clientes.registrarVenda(
+        cliente,
+        corpoDaVenda()
+      );
+    } catch (e) {
+      terminarEnvio();
+
+      const idExcecao = e.dados?.excecao?.id_excecao ?? null;
+
+      if (RESTRICOES.includes(e.codigo) && idExcecao != null) {
+        // O servidor encontrou uma restrição que a tela ainda não mostrava
+        // (saldo desatualizado): atualiza os dados e abre o pop-up do AJ-01.
+        travarEdicao(false);
+
+        try {
+          state.resumo = await FC.clientes.obterResumo(cliente);
+        } catch (erro) {
+          console.error("Erro ao atualizar o saldo do cliente:", erro);
+        }
+
+        atualizarTudo();
+
+        await abrirRestricao(
+          bloqueio() || { codigo: e.codigo, texto: e.mensagem },
+          { idExcecao, idVenda: e.dados?.id_venda ?? null }
+        );
+
+        return;
+      }
+
+      tratarErroEnvio(e, dados);
+
+      return;
+    }
+
+    terminarEnvio();
+    concluirVenda(venda, dados);
   }
 
   el.form.addEventListener("submit", enviar);

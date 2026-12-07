@@ -599,7 +599,9 @@
     );
   }
 
-  async function decidirExcecao(excecao, decisao) {
+  // `autorizacao`: token do código do gerente (FC.autorizacao), usado quando
+  // um funcionário pede a aprovação na própria Nova Venda (AJ-01).
+  async function decidirExcecao(excecao, decisao, { autorizacao } = {}) {
     if (
       !excecao ||
       excecao.origem === "local" ||
@@ -626,6 +628,9 @@
       `/excecoes/${encodeURIComponent(excecao.id)}/${decisao}`,
       {
         method: "PUT",
+        headers: autorizacao
+          ? { "X-Autorizacao-Gerente": autorizacao }
+          : undefined,
       }
     );
 

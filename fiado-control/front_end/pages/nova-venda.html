@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="../css/components.css">
   <link rel="stylesheet" href="../css/pages/nova-venda.css">
   <link rel="stylesheet" href="../css/anexo-fisico.css">
+  <link rel="stylesheet" href="../css/autorizacao.css">
   <script src="../js/shared/auth.js"></script>
 </head>
 <body class="app-page">
@@ -151,7 +152,7 @@
                 </div>
               </div>
               <input id="desc-valor" type="text" inputmode="numeric" placeholder="R$ 0,00" autocomplete="off" aria-describedby="desc-erro">
-              <input id="desc-pct" type="text" inputmode="decimal" placeholder="0%" autocomplete="off" hidden aria-describedby="desc-erro">
+              <input id="desc-pct" type="text" inputmode="decimal" placeholder="0%" autocomplete="off" hidden aria-labelledby="lbl-desconto" aria-describedby="desc-erro">
               <p class="field-error" id="desc-erro" hidden></p>
             </div>
 
@@ -162,6 +163,7 @@
             </div>
 
             <div class="form-alert" id="venda-alerta" role="alert" hidden></div>
+            <p class="aviso-ok" id="venda-ok" role="status" hidden></p>
             <p class="field-hint requisito" id="requisito" role="status"></p>
 
             <div class="acoes-form">
@@ -224,6 +226,63 @@
           <span class="legend"><span class="req">*</span> Obrigatórios</span>
           <button type="button" class="btn btn-outline" data-close-modal>Cancelar</button>
           <button type="submit" class="btn btn-primary" id="prod-enviar" disabled>Adicionar à venda</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- AJ-01 (retorno da validação de 23/11): venda com restrição financeira -->
+  <div class="modal-overlay" id="modal-restricao" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="restr-titulo" aria-describedby="restr-motivo">
+      <header class="modal-header">
+        <h2 id="restr-titulo">Venda com restrição de crédito</h2>
+        <button class="icon-btn" type="button" data-close-modal aria-label="Fechar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      </header>
+
+      <section id="restr-opcoes">
+        <p class="aviso-ok" id="restr-aviso" role="status" hidden></p>
+        <p class="restr-motivo" id="restr-motivo"></p>
+        <dl class="restr-numeros">
+          <div><dt>Saldo devedor</dt><dd id="restr-saldo">—</dd></div>
+          <div><dt>Limite disponível</dt><dd id="restr-disponivel">—</dd></div>
+          <div><dt>Total da venda</dt><dd id="restr-total">—</dd></div>
+          <div id="restr-atraso-linha" hidden><dt>Parcelas em atraso</dt><dd id="restr-atraso">—</dd></div>
+        </dl>
+        <p class="field-hint">A venda só é registrada com a aprovação do gerente ou depois que a restrição for resolvida.</p>
+        <div class="restr-acoes">
+          <button class="btn btn-primary" id="restr-aprovar" type="button" data-autofocus>Aprovar venda</button>
+          <button class="btn btn-outline" id="restr-pagar" type="button">Pagar parcela antes</button>
+          <button class="btn btn-outline" type="button" data-close-modal>Cancelar</button>
+        </div>
+        <p class="field-hint" id="restr-pagar-dica" hidden></p>
+      </section>
+
+      <form id="restr-form-pagar" novalidate hidden>
+        <div class="form-alert" id="restr-pag-alerta" role="alert" hidden></div>
+        <fieldset class="restr-parcelas">
+          <legend>Parcela a pagar</legend>
+          <div class="radios-coluna" id="restr-parcelas"></div>
+        </fieldset>
+        <div class="form-row">
+          <div class="form-field">
+            <label for="restr-valor">Valor recebido <span class="req">*</span></label>
+            <input id="restr-valor" type="text" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00" aria-describedby="restr-valor-erro">
+            <p class="field-error" id="restr-valor-erro" hidden></p>
+          </div>
+          <div class="form-field">
+            <label for="restr-forma">Forma de pagamento <span class="req">*</span></label>
+            <select id="restr-forma">
+              <option value="dinheiro">Dinheiro</option>
+              <option value="pix">PIX</option>
+              <option value="cartao_debito">Cartão de Débito</option>
+              <option value="cartao_credito">Cartão de Crédito</option>
+              <option value="outro">Outro abatimento</option>
+            </select>
+          </div>
+        </div>
+        <footer class="modal-footer">
+          <button type="button" class="btn btn-outline" id="restr-voltar">Voltar</button>
+          <button type="submit" class="btn btn-success" id="restr-confirmar-pag">Registrar pagamento</button>
         </footer>
       </form>
     </div>
@@ -294,6 +353,8 @@
   <script src="../js/shared/ui.js"></script>
   <script src="../js/services/api.js"></script>
   <script src="../js/services/clientes.js"></script>
+  <script src="../js/services/codigo-gerente.js"></script>
+  <script src="../js/shared/autorizacao.js"></script>
   <script src="../js/services/comprovantes.js"></script>
   <script src="../js/utils/zip.js"></script>
   <script src="../js/services/comprovantes-fisicos.js"></script>
