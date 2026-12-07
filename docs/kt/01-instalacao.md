@@ -1,75 +1,48 @@
+
 # 01 — Instalação do sistema do zero
 
 ## Objetivo
 
-Orientar a instalação, configuração e execução do Fiado Control em um novo ambiente, utilizando Docker e Docker Compose, sem a necessidade de instalar Python, Django ou PostgreSQL diretamente no computador.
+Orientar a instalação e execução do Fiado Control utilizando Docker, sem a necessidade de instalar Python, Django ou PostgreSQL separadamente.
 
 ## 1. Pré-requisitos
 
-Para executar o sistema, é necessário possuir:
+Antes de iniciar, é necessário possuir:
 
 - Git.
 - Docker.
 - Docker Compose.
 - Conexão com a internet.
 
-No Windows, recomenda-se a utilização do Docker Desktop.
+No Windows, recomenda-se utilizar o Docker Desktop.
 
-## 2. Verificação do ambiente
+Certifique-se de que o Docker esteja em execução antes de continuar.
 
-Verifique se as ferramentas estão instaladas:
+## 2. Clonar o repositório
 
-```bash
-git --version
-docker --version
-docker compose version
-```
-
-Verifique se o Docker está em execução:
-
-```bash
-docker info
-```
-
-## 3. Clonagem do repositório
-
-Execute:
+Abra o terminal e execute:
 
 ```bash
 git clone https://github.com/brunadum/pi2-2026-2-equipe-5.git
 ```
 
-Acesse o diretório do projeto:
-
-```bash
-cd pi2-2026-2-equipe-5
-```
-
-Para executar especificamente a versão v1.0:
-
-```bash
-git checkout v1.0
-```
-
-Para utilizar a versão mais atualizada da equipe, mantenha a branch main.
-
-## 4. Configuração das variáveis de ambiente
-
 Acesse a pasta da aplicação:
 
 ```bash
-cd fiado-control
+cd pi2-2026-2-equipe-5/fiado-control
 ```
+
+## 3. Configurar as variáveis de ambiente
 
 Crie o arquivo `.env` a partir do arquivo `.env.example`.
 
-No Windows PowerShell:
+### Windows (PowerShell)
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-No Linux ou macOS:
+### Linux ou macOS
 
 ```bash
 cp .env.example .env
@@ -77,19 +50,9 @@ cp .env.example .env
 
 Configure as variáveis conforme as necessidades do ambiente.
 
-Para mais informações, consulte o documento [Variáveis de ambiente](02-variaveis-ambiente.md).
+Para mais informações, consulte [Variáveis de ambiente](02-variaveis-ambiente.md).
 
-## 5. Validação do Docker Compose
-
-Antes de iniciar os serviços, valide a configuração:
-
-```bash
-docker compose config --quiet
-```
-
-Caso existam erros, revise o arquivo `docker-compose.yml` e as variáveis de ambiente.
-
-## 6. Inicialização do sistema
+## 4. Iniciar o sistema
 
 Execute:
 
@@ -97,31 +60,15 @@ Execute:
 docker compose up --build -d
 ```
 
-Esse comando é responsável por:
+O Docker será responsável por preparar e inicializar:
 
-- Construir as imagens Docker.
-- Criar a rede interna.
-- Criar os volumes necessários.
-- Inicializar o PostgreSQL.
-- Inicializar o backend.
-- Inicializar o frontend.
+- Frontend.
+- Backend.
+- Banco de dados.
 
-## 7. Arquitetura dos serviços
+A inicialização do banco de dados e a aplicação das migrações ocorrem automaticamente.
 
-```text
-        Docker Compose
-               |
-       Rede interna Docker
-               |
-    +----------+----------+
-    |          |          |
- Frontend   Backend   PostgreSQL
-  Nginx      Django    Banco de
-   :80        :8000      dados
-                         :5432
-```
-
-## 8. Verificação dos containers
+## 5. Verificar se o sistema está funcionando
 
 Execute:
 
@@ -129,163 +76,66 @@ Execute:
 docker compose ps
 ```
 
-Verifique se os serviços estão em execução.
+Verifique se os seguintes serviços estão em execução:
 
-| Container | Responsabilidade |
+| Serviço | Estado esperado |
 |---|---|
-| frontend | Disponibilizar a interface do sistema |
-| backend | Executar a API e as regras de negócio |
-| db | Armazenar os dados no PostgreSQL |
+| frontend | Up |
+| backend | Up |
+| db | Up (healthy) |
 
-O banco de dados deverá apresentar o estado `healthy` após a conclusão do healthcheck.
+## 6. Acessar o sistema
 
-## 9. Inicialização do banco de dados
+Abra o navegador e acesse:
 
-O projeto possui scripts SQL responsáveis pela inicialização de bancos novos:
+http://localhost
 
-- `init-scripts/01-schema.sql`: criação da estrutura inicial do banco de dados.
-- `init-scripts/02-seed.sql`: inserção dos dados iniciais.
+Caso a porta tenha sido alterada no arquivo `.env`, utilize a porta configurada.
 
-Esses scripts são executados durante a inicialização de um banco com diretório de dados vazio.
+## 7. Validar a instalação
 
-As migrações do Django são responsáveis pela evolução da estrutura do banco, incluindo ambientes que já possuem dados.
+Verifique se as principais funcionalidades estão disponíveis:
 
-Para verificar as migrações:
+- [ ] Acessar a interface do sistema.
+- [ ] Realizar login.
+- [ ] Cadastrar clientes.
+- [ ] Cadastrar produtos.
+- [ ] Registrar vendas.
+- [ ] Registrar pagamentos.
+- [ ] Emitir comprovantes.
 
-```bash
-docker compose exec backend python manage.py showmigrations
-```
+Utilize dados fictícios para realizar os testes.
 
-Para aplicar migrações pendentes:
+## 8. Comandos úteis
 
-```bash
-docker compose exec backend python manage.py migrate
-```
-
-## 10. Acesso ao sistema
-
-Considerando as portas externas padrão:
-
-| Serviço | Endereço |
+| Comando | Finalidade |
 |---|---|
-| Frontend | http://localhost |
-| Backend | http://localhost:8001 |
-| PostgreSQL | localhost:5433 |
+| `docker compose ps` | Verificar os serviços |
+| `docker compose logs -f` | Consultar os logs |
+| `docker compose restart` | Reiniciar o sistema |
+| `docker compose down` | Encerrar o sistema |
+| `docker compose up -d` | Iniciar novamente |
+| `docker compose up --build -d` | Reconstruir e iniciar |
 
-Caso as portas sejam modificadas no arquivo `.env`, utilize os valores configurados.
+## 9. Solução de problemas
 
-## 11. Validação da instalação
-
-Após a inicialização, devem ser realizadas as seguintes verificações utilizando dados fictícios:
-
-- [ ] Containers em execução.
-- [ ] PostgreSQL disponível.
-- [ ] Migrações aplicadas.
-- [ ] Interface acessível.
-- [ ] Comunicação entre frontend e backend.
-- [ ] Autenticação de usuários.
-- [ ] Cadastro de clientes.
-- [ ] Cadastro de produtos.
-- [ ] Registro de vendas.
-- [ ] Consulta de parcelas.
-- [ ] Registro de pagamentos.
-- [ ] Emissão de comprovantes.
-
-## 12. Consulta de logs
-
-Para visualizar os logs de todos os serviços:
-
-```bash
-docker compose logs -f
-```
-
-Para visualizar os logs do backend:
-
-```bash
-docker compose logs -f backend
-```
-
-Para visualizar os logs do frontend:
-
-```bash
-docker compose logs -f frontend
-```
-
-Para visualizar os logs do banco de dados:
-
-```bash
-docker compose logs -f db
-```
-
-Pressione `Ctrl+C` para sair da visualização dos logs.
-
-Para mais informações, consulte o documento [Logs](04-logs.md).
-
-## 13. Encerramento do sistema
-
-Para encerrar os containers:
-
-```bash
-docker compose down
-```
-
-Os volumes de dados são preservados por padrão.
-
-## 14. Reinicialização do sistema
-
-Para iniciar novamente:
-
-```bash
-docker compose up -d
-```
-
-Para reconstruir as imagens após alterações:
-
-```bash
-docker compose up --build -d
-```
-
-## 15. Cuidados com o banco de dados
-
-O comando abaixo remove os volumes gerenciados pelo Docker Compose:
-
-```bash
-docker compose down -v
-```
-
-Esse comando pode provocar a perda dos dados armazenados no PostgreSQL.
-
-Sua utilização deve ser restrita a ambientes descartáveis de teste, após a confirmação de que não existem informações importantes nos volumes envolvidos.
-
-## 16. Solução de problemas
-
-| Problema | Possível solução |
+| Problema | Solução |
 |---|---|
-| Docker indisponível | Verificar se o Docker está em execução |
-| Porta ocupada | Alterar a porta externa no arquivo `.env` |
-| Banco de dados indisponível | Verificar os logs do serviço `db` |
-| Backend indisponível | Verificar os logs e as variáveis de ambiente |
-| Migrações pendentes | Verificar e executar as migrações |
-| Frontend não acessa a API | Verificar o backend e a configuração do Nginx |
+| Docker indisponível | Iniciar o Docker |
+| Porta ocupada | Alterar a porta no arquivo `.env` |
+| Sistema não abre | Verificar os containers com `docker compose ps` |
+| Erro durante a execução | Consultar os logs com `docker compose logs -f` |
 
-## 17. Segurança
+Para mais informações, consulte [Logs](04-logs.md).
 
-- Não publicar arquivos `.env` com credenciais reais.
-- Não utilizar senhas de teste em produção.
-- Utilizar dados fictícios durante as validações.
-- Realizar backups antes de modificar o banco de dados.
-- Não remover volumes de produção.
-- Restringir o acesso às credenciais do sistema.
+## 10. Cuidados importantes
 
- ## Variável adicional do Dockerfile
+- Não compartilhar senhas ou chaves secretas.
+- Não publicar o arquivo `.env` com credenciais reais.
+- Realizar backups regularmente.
+- Não remover os volumes do banco de dados.
 
-| Variável | Valor padrão | Finalidade |
-|---|---|---|
-| PORT | 8000 | Define a porta do servidor Django quando executado pelo comando padrão do Dockerfile. |
-
-Essa variável não consta no arquivo .env.example.
-
-Ao utilizar o Docker Compose, o comando de inicialização do Dockerfile é substituído e a porta interna do backend permanece definida como 8000.
+**Atenção:** o comando `docker compose down -v` remove os volumes e pode causar a perda dos dados armazenados.
 
 ## Navegação
 
