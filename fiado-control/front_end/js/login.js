@@ -20,14 +20,27 @@ togglePasswordButton.addEventListener("click", () => {
   );
 });
 
+[usernameInput, passwordInput].forEach((campo) => {
+  campo.addEventListener("input", () => campo.removeAttribute("aria-invalid"));
+});
+
 loginForm.addEventListener("submit", async (event) => {
   event.preventDefault();
 
   const username = usernameInput.value.trim();
   const password = passwordInput.value;
 
+  usernameInput.setAttribute("aria-invalid", String(!username));
+  passwordInput.setAttribute("aria-invalid", String(!password));
+
   if (!username || !password) {
-    showInfo("Preencha o email e a senha.", "#b42318");
+    showInfo(
+      !username && !password
+        ? "Preencha o e-mail e a senha."
+        : !username ? "Informe o e-mail." : "Informe a senha.",
+      "#b42318"
+    );
+    (!username ? usernameInput : passwordInput).focus();
     return;
   }
 

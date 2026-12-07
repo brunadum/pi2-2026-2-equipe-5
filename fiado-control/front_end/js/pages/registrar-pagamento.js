@@ -881,21 +881,52 @@
 
   renderTudo();
 
-  busca
-    .carregar()
-    .then(() => {
-      const id =
-        new URLSearchParams(
-          location.search
-        ).get("cliente");
+  // Sprint 6 (estados de tela): a falha ao carregar a lista de clientes
+  // aparece com "Tentar novamente" em vez de deixar a busca vazia sem aviso.
+  function carregarClientes() {
+    return busca
+      .carregar()
+      .then(() => {
+        if (!state.cliente) {
+          mostrarEstado({
+            icone: ICONE_BUSCA,
+            titulo: "Selecione um cliente",
+            texto:
+              "Pesquise pelo nome, CPF ou telefone para ver as parcelas em aberto.",
+          });
+        }
 
-      if (!id) return;
+        const id =
+          new URLSearchParams(
+            location.search
+          ).get("cliente");
 
-      return FC.clientes
-        .obterCliente(id)
-        .then((c) => {
-          busca.selecionar(c);
+        if (!id) return;
+
+        return FC.clientes
+          .obterCliente(id)
+          .then((c) => {
+            busca.selecionar(c);
+          });
+      })
+      .catch((e) => {
+        if (state.cliente) return;
+
+        mostrarEstado({
+          icone: ICONE_ERRO,
+          erro: true,
+          titulo: "Não foi possível carregar os clientes",
+          texto:
+            e.mensagem ||
+            "Ocorreu um erro inesperado.",
+
+          acao: {
+            rotulo: "Tentar novamente",
+            executar: carregarClientes,
+          },
         });
-    })
-    .catch(() => {});
+      });
+  }
+
+  carregarClientes();
 })();

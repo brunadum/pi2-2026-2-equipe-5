@@ -29,6 +29,7 @@ Esta documentação tem como finalidade facilitar a transferência de conhecimen
 | [07 — Front-end: estrutura](07-frontend-estrutura.md) | Pastas, camada de acesso à API, autenticação e como adicionar uma tela. |
 | [08 — Front-end: telas](08-frontend-telas.md) | Cada tela com a rota que consome, o perfil que acessa e o RF que atende. |
 | [09 — Front-end: conferência por perfil](09-frontend-conferencia-perfis.md) | Lista de verificação da interface com gerente e funcionário. |
+| [10 — Front-end: aparelhos e navegadores](10-frontend-compatibilidade.md) | Aparelhos e navegadores testados, limitações conhecidas e como repetir os testes. |
 
 ## Boas práticas
 

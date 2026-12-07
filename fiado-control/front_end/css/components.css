@@ -41,7 +41,7 @@
   border: 1px solid var(--line); border-radius: 13px; background: #fff;
 }
 .panel h2 { margin: 0 0 16px; color: var(--ink); font-size: 16px; line-height: 1.35; font-weight: 700; letter-spacing: -.2px; }
-.table-wrap { width: 100%; overflow-x: auto; }
+.table-wrap { position: relative; width: 100%; overflow-x: auto; } /* relative: textos .sr-only da tabela não escapam da rolagem no celular */
 .data-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
 .data-table thead th { padding: 0 12px 11px; color: var(--muted); font-size: 12px; font-weight: 600; }
 .data-table tbody td { padding: 14px 12px; border-top: 1px solid #e6edf6; color: var(--muted); font-size: 13px; }
@@ -115,6 +115,7 @@
   position: fixed; inset: 0; z-index: 60; display: grid; padding: 20px;
   background: rgba(12, 27, 46, .55); overflow-y: auto; /* o scroll fica no overlay para o dropdown de ruas não ser cortado */
 }
+.modal-overlay { grid-template-columns: minmax(0, 1fr); } /* textos longos não alargam o modal no celular (390 px) */
 .modal-overlay[hidden] { display: none; }
 .modal {
   width: min(100%, 460px); margin: auto;

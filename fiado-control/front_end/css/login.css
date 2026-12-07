@@ -64,6 +64,7 @@
   transition: border-color .15s ease, box-shadow .15s ease;
 }
 .input-wrap:focus-within { border-color: #7aa5ff; box-shadow: 0 0 0 3px rgba(33, 101, 245, .09); }
+.input-wrap:has(input[aria-invalid="true"]) { border-color: #e5484d; }
 .field-icon { flex: 0 0 auto; width: 19px; height: 19px; margin-left: 13px; color: #94a6c0; }
 .input-wrap input {
   width: 100%;
